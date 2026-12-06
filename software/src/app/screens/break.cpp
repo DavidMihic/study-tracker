@@ -1,5 +1,6 @@
 #include "app/screens/break.h"
 #include "app/app_state.h"
+#include "app/love_notes.h"
 #include "app/navigation.h"
 #include "app/persistence.h"
 #include "data/progress.h"
@@ -21,6 +22,7 @@ void BreakScreen::enter() {
   timer_.configure(10, 70, 300, 54, Font::Clock, Align::Center, Colors::kAccent);
   lastBlock_.configure(10, 134, 300, 26, Font::Body, Align::Center, Colors::kGood);
   hint_.configure(10, 208, 300, 22, Font::Small, Align::Center, Colors::kMuted);
+  note_.configure(10, 172, 300, 28, Font::Body, Align::Center, Colors::kPinkInk);
 
   menu_.close();
   title_.set(Strings::kBreak);
@@ -33,16 +35,26 @@ void BreakScreen::enter() {
     Format::duration(duration, sizeof duration, last.seconds);
     snprintf(text, sizeof text, Strings::kLastBlockFormat, duration);
     lastBlock_.set(text, Colors::kGood, Colors::kBackground);
+    // Only after a block that counted: now and then a little note instead of nothing.
+    noteText_ = LoveNotes::maybeChoose(Rtc::isAvailable() ? Rtc::now().unixtime() : 0, ((uint32_t)millis() + Rtc::now().unixtime()) * 2654435761u);
   } else {
     lastBlock_.set(Strings::kBlockNotCounted, Colors::kMuted, Colors::kBackground);
+    noteText_ = nullptr;
   }
+  drawNote();
   redraw_ = true;
+}
+
+void BreakScreen::drawNote() {
+  note_.invalidate();
+  if (noteText_) note_.set(noteText_, Colors::kPinkInk, Colors::kBackground);
 }
 
 void BreakScreen::closeMenu() {
   menu_.close();
   hint_.invalidate();
   hint_.set(Strings::kMenuHint);
+  drawNote();                  // the menu covered it
 }
 
 void BreakScreen::onEvent(const Input::Event& event) {

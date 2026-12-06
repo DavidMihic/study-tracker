@@ -832,6 +832,27 @@ void test_format_block_plural_and_dates() {
   TEST_ASSERT_EQUAL_STRING("29. 2.", text);
 }
 
+// ---------------------------------------------------------------- replacing the log (PC edits)
+void test_replace_all_accepts_only_a_whole_undamaged_log() {
+  MemoryLogBackend backend;
+  SessionLog::begin(&backend);
+  SessionLog::append({1000, 1500, 7});
+  SessionLog::append({2000, 900, 8});
+  const std::vector<uint8_t> good = backend.bytes;
+  TEST_ASSERT_TRUE(SessionLog::isValidLog(good.data(), good.size()));
+  TEST_ASSERT_TRUE(SessionLog::isValidLog(good.data(), 0));            // an empty log is valid
+
+  std::vector<uint8_t> torn(good.begin(), good.end() - 1);
+  std::vector<uint8_t> flipped = good;
+  flipped[5] ^= 1;
+  TEST_ASSERT_FALSE(SessionLog::replaceAll(torn.data(), torn.size()));
+  TEST_ASSERT_FALSE(SessionLog::replaceAll(flipped.data(), flipped.size()));
+  TEST_ASSERT_EQUAL(2, SessionLog::count());                           // nothing was replaced
+
+  TEST_ASSERT_TRUE(SessionLog::replaceAll(good.data(), 12));           // one record only
+  TEST_ASSERT_EQUAL(1, SessionLog::count());
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_format_bar_label);
@@ -843,6 +864,7 @@ int main(int, char**) {
   RUN_TEST(test_stats_with_an_empty_log);
   RUN_TEST(test_block_start_time_survives_a_reboot);
   RUN_TEST(test_version_1_data_is_still_read);
+  RUN_TEST(test_replace_all_accepts_only_a_whole_undamaged_log);
   RUN_TEST(test_night_settings_round_trip_and_survive_a_reboot);
   RUN_TEST(test_version_2_data_reads_night_settings_as_off_with_defaults);
   RUN_TEST(test_log_appends_and_reads_back_in_order);

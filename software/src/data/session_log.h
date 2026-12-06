@@ -38,11 +38,18 @@ void begin(Backend* backend);
 
 bool append(const Record& record);
 
+// True if these bytes are a complete, undamaged log: a whole number of records, every checksum right.
+// The PC program's edits are checked with this before they replace the log.
+bool isValidLog(const uint8_t* bytes, size_t length);
+
 // Number of valid records.
 size_t count();
 
 // Calls fn for every valid record, oldest first. Damaged records are skipped.
 void forEach(void (*fn)(const Record& record, void* context), void* context);
+
+// Replaces the whole log with these bytes (only if isValidLog says they are fine). False if not written.
+bool replaceAll(const uint8_t* bytes, size_t length);
 
 // Deletes the records of one subject / of everything (the counters were reset).
 bool removeSubject(uint16_t subjectId);

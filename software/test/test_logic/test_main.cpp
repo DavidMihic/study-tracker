@@ -5,6 +5,7 @@
 #include <unity.h>
 
 #include "app/date_edit.h"
+#include "app/love_notes.h"
 #include "app/night_mode.h"
 #include "app/semester.h"
 #include "app/session.h"
@@ -479,6 +480,44 @@ void test_format_date_and_clock_and_period() {
   TEST_ASSERT_EQUAL_STRING("3. godina, ljetni", buf);
 }
 
+// ---------------------------------------------------------------- little notes
+void test_love_notes_follow_the_rules() {
+  LoveNotes::reset();
+  const uint32_t t0 = 1'800'000'000;
+  TEST_ASSERT_NULL(LoveNotes::maybeChoose(0, 0));                        // no clock: no note
+  TEST_ASSERT_NULL(LoveNotes::maybeChoose(t0, 0));                       // first call starts the count, even with a lucky number
+  TEST_ASSERT_NULL(LoveNotes::maybeChoose(t0 + 19 * 3600, 0));           // too soon
+  TEST_ASSERT_NOT_NULL(LoveNotes::maybeChoose(t0 + 21 * 3600, 0));       // lucky number after the minimum gap
+  TEST_ASSERT_NULL(LoveNotes::maybeChoose(t0 + 22 * 3600, 0));           // not twice in a row
+  TEST_ASSERT_NULL(LoveNotes::maybeChoose(t0 + 50 * 3600, 5));           // unlucky number
+  TEST_ASSERT_NOT_NULL(LoveNotes::maybeChoose(t0 + 21 * 3600 + 73 * 3600, 5));   // 73 h without one: always
+}
+
+void test_love_notes_never_repeat_back_to_back() {
+  LoveNotes::reset();
+  uint32_t now = 1'800'000'000;
+  LoveNotes::maybeChoose(now, 1);
+  const char* last = nullptr;
+  for (uint32_t i = 0; i < 200; i++) {
+    now += 80 * 3600;                                                    // always past the maximum gap
+    const char* note = LoveNotes::maybeChoose(now, i * 7919u);
+    TEST_ASSERT_NOT_NULL(note);
+    TEST_ASSERT_TRUE(note != last);
+    last = note;
+  }
+}
+
+// ---------------------------------------------------------------- editing from the PC
+void test_adjusting_totals_never_goes_below_zero() {
+  Progress::recordSession(0, 1500);
+  Progress::adjustStats(0, 600, 1);
+  TEST_ASSERT_EQUAL(2100, Progress::stats(0).totalSeconds);
+  TEST_ASSERT_EQUAL(2, Progress::stats(0).sessions);
+  Progress::adjustStats(0, -5000, -9);
+  TEST_ASSERT_EQUAL(0, Progress::stats(0).totalSeconds);
+  TEST_ASSERT_EQUAL(0, Progress::stats(0).sessions);
+}
+
 // ---------------------------------------------------------------- evening dimming
 void test_night_period_runs_from_the_start_time_to_five_in_the_morning() {
   const uint8_t eight = 40;                                   // 20:00
@@ -513,6 +552,9 @@ void test_night_start_time_is_clamped() {
 
 int main(int, char**) {
   UNITY_BEGIN();
+  RUN_TEST(test_love_notes_follow_the_rules);
+  RUN_TEST(test_love_notes_never_repeat_back_to_back);
+  RUN_TEST(test_adjusting_totals_never_goes_below_zero);
   RUN_TEST(test_night_period_runs_from_the_start_time_to_five_in_the_morning);
   RUN_TEST(test_night_level_never_raises_the_brightness);
   RUN_TEST(test_night_start_time_is_clamped);

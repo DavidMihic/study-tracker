@@ -49,6 +49,22 @@ constexpr const char* kBreak             = "Pauza";
 constexpr const char* kLastBlockFormat   = "Zadnji blok: %s";
 constexpr const char* kBlockNotCounted   = "Prekratko, nije zapisano";
 
+// Little notes for her (David's picks, 2026-12-06). One shows now and then on the break screen, see app/love_notes.
+constexpr const char* kLoveNotes[] = {
+  "Volim te",
+  "Imaš ti to!",
+  "Ponosan sam na tebe",
+  "Super ti ide",
+  "Ti to možeš",
+  "Mislim na tebe",
+  "Imaš ga!",
+  "Glupi MEF",
+  "Nazovi dečka nekad",
+  "Nije tebi lako...",
+  "Bit će luda plaća",
+};
+constexpr unsigned kLoveNoteCount = sizeof kLoveNotes / sizeof kLoveNotes[0];
+
 // ---- Settings ----
 constexpr const char* kSettingsTitle     = "Postavke";
 constexpr const char* kSettingBrightness = "Svjetlina";

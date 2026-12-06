@@ -101,6 +101,20 @@ bool clear() {
   return backend->replace(nullptr, 0);
 }
 
+bool isValidLog(const uint8_t* bytes, size_t length) {
+  if (length % kRecordBytes != 0) return false;
+  Record scratch;
+  for (size_t at = 0; at < length; at += kRecordBytes) {
+    if (!decode(bytes + at, scratch)) return false;
+  }
+  return true;
+}
+
+bool replaceAll(const uint8_t* bytes, size_t length) {
+  if (!backend || !isValidLog(bytes, length)) return false;
+  return backend->replace(bytes, length);
+}
+
 uint32_t studyDay(uint32_t unix) {
   const uint32_t shift = (uint32_t)StudyRules::kStudyDayStartHour * 3600u;
   return unix < shift ? 0 : (unix - shift) / 86400u;

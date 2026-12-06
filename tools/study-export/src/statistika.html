@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study Tracker – statistika</title>
+<style>
+  :root {
+    --bg: #EBDDBC; --card: #F4EAD2; --card2: #E2D2AE; --text: #2E2A27; --muted: #6F665B; --dim: #A89B86;
+    --blue: #B7CBEF; --pink: #F5BBDA; --yellow: #F7DB6E; --green: #A9BD7F;
+    --blue-ink: #3D5C9E; --pink-ink: #B24A82; --yellow-ink: #9C7200; --green-ink: #4B7132;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: "Segoe UI", "Nunito", system-ui, sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 28px 18px 60px; }
+  h1 { margin: 0; font-size: 34px; color: var(--blue-ink); letter-spacing: .2px; }
+  .sub { color: var(--muted); margin: 4px 0 22px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 22px; }
+  .tile { border-radius: 22px; padding: 16px 18px; color: var(--text); }
+  .tile .label { font-size: 14px; opacity: .75; }
+  .tile .value { font-size: 28px; font-weight: 700; margin-top: 2px; }
+  .tile .note { font-size: 13px; opacity: .7; margin-top: 2px; }
+  .t-blue { background: var(--blue); } .t-pink { background: var(--pink); }
+  .t-yellow { background: var(--yellow); } .t-green { background: var(--green); }
+  .card { background: var(--card); border-radius: 24px; padding: 20px 22px; margin-bottom: 18px; }
+  .card h2 { margin: 0 0 14px; font-size: 19px; color: var(--blue-ink); }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .seg { display: inline-flex; background: var(--card2); border-radius: 999px; padding: 4px; }
+  .seg button, .nav button { font: inherit; border: 0; background: transparent; color: var(--text); padding: 8px 18px;
+    border-radius: 999px; cursor: pointer; }
+  .seg button.on { background: var(--blue); font-weight: 600; }
+  .nav { display: inline-flex; align-items: center; gap: 6px; }
+  .nav button { background: var(--card2); width: 40px; padding: 8px 0; font-size: 18px; }
+  .nav button:disabled { opacity: .35; cursor: default; }
+  .range { font-weight: 600; min-width: 190px; text-align: center; }
+  .bars { display: flex; align-items: flex-end; gap: 6px; height: 210px; padding-top: 22px; }
+  .bar { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+  .bar .fill { width: 100%; max-width: 64px; background: var(--blue); border-radius: 10px 10px 4px 4px; min-height: 3px; }
+  .bar.today .fill { background: var(--yellow); }
+  .bar .top { font-size: 12px; color: var(--muted); height: 18px; white-space: nowrap; }
+  .axis { display: flex; gap: 6px; margin-top: 6px; }
+  .axis div { flex: 1; text-align: center; font-size: 12px; color: var(--muted); min-width: 0; overflow: hidden; }
+  .row { display: grid; grid-template-columns: minmax(120px, 34%) 1fr 130px; gap: 12px; align-items: center; padding: 6px 0; }
+  .row .name { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .track { background: var(--card2); border-radius: 999px; height: 16px; overflow: hidden; }
+  .track i { display: block; height: 100%; border-radius: 999px; }
+  .row .time { text-align: right; font-size: 14px; color: var(--muted); white-space: nowrap; }
+  .cal { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 1fr); gap: 4px; }
+  .cal b { aspect-ratio: 1; border-radius: 6px; background: var(--card2); }
+  .cal-wrap { display: flex; gap: 8px; }
+  .cal-days { display: grid; grid-template-rows: repeat(7, 1fr); gap: 4px; font-size: 11px; color: var(--muted); }
+  .cal-days span { display: flex; align-items: center; }
+  .cal { flex: 1; }
+  .hours { display: flex; align-items: flex-end; gap: 4px; height: 120px; }
+  .hours div { flex: 1; background: var(--green); border-radius: 6px 6px 3px 3px; min-height: 2px; }
+  .hours-axis { display: flex; gap: 4px; margin-top: 4px; }
+  .hours-axis span { flex: 1; text-align: center; font-size: 11px; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; padding: 4px 8px; }
+  td { padding: 7px 8px; border-top: 1px solid var(--card2); }
+  td.r, th.r { text-align: right; }
+  .empty { color: var(--muted); padding: 18px 0; text-align: center; }
+  .foot { color: var(--muted); font-size: 13px; text-align: center; margin-top: 26px; }
+  @media (max-width: 560px) { .row { grid-template-columns: 1fr 90px; } .row .track { grid-column: 1 / -1; order: 3; } }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const DATA = /*PODACI*/null;
+
+const DAY = 86400, START_HOUR = 5;
+const WEEKDAYS = ["Ned", "Pon", "Uto", "Sri", "Čet", "Pet", "Sub"];
+const MONTHS = ["siječanj", "veljača", "ožujak", "travanj", "svibanj", "lipanj", "srpanj", "kolovoz", "rujan", "listopad", "studeni", "prosinac"];
+const PASTELS = [["#B7CBEF", "#3D5C9E"], ["#F5BBDA", "#B24A82"], ["#F7DB6E", "#9C7200"], ["#A9BD7F", "#4B7132"],
+                 ["#E3B7A0", "#9A5A3C"], ["#C7B8EA", "#6A4FA3"], ["#9FD3C7", "#2F7A6B"], ["#EBC98F", "#8A6420"]];
+
+const app = document.getElementById("app");
+if (!DATA) {
+  app.innerHTML = '<h1>Study Tracker</h1><p class="sub">Ova stranica nema podataka. Pokreni program za izvoz s uređajem spojenim na računalo.</p>';
+  throw new Error("no data");
+}
+
+// ---- helpers (a "study day" starts at 05:00, exactly like on the device) ----
+const studyDay = u => Math.floor((u - START_HOUR * 3600) / DAY);
+const dateOf = d => new Date(d * DAY * 1000);                       // midnight UTC = the calendar date
+const weekdayOf = d => dateOf(d).getUTCDay();                       // 0 = Sunday
+const mondayOf = d => d - ((weekdayOf(d) + 6) % 7);
+const pad = n => String(n).padStart(2, "0");
+const fmtDate = d => { const t = dateOf(d); return `${t.getUTCDate()}. ${t.getUTCMonth() + 1}. ${t.getUTCFullYear()}.`; };
+const fmtShort = d => { const t = dateOf(d); return `${t.getUTCDate()}. ${t.getUTCMonth() + 1}.`; };
+const fmtClock = u => { const t = new Date(u * 1000); return `${pad(t.getUTCHours())}:${pad(t.getUTCMinutes())}`; };
+function fmtDur(sec) {
+  const m = Math.round(sec / 60), h = Math.floor(m / 60);
+  if (h === 0) return `${m} min`;
+  return m % 60 === 0 ? `${h} h` : `${h} h ${m % 60} min`;
+}
+function fmtBlocks(n) {                                              // Croatian plural: 1 blok, 2-4 bloka, 5+ blokova
+  const r10 = n % 10, r100 = n % 100;
+  return `${n} ${r10 === 1 && r100 !== 11 ? "blok" : (r10 >= 2 && r10 <= 4 && (r100 < 12 || r100 > 14)) ? "bloka" : "blokova"}`;
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+const blocks = DATA.blocks.map(b => ({ ...b, day: studyDay(b.start) })).sort((a, b) => a.start - b.start);
+const names = new Map(DATA.subjects.map(s => [s.id, s.name]));
+const subjectName = id => names.get(id) || `Predmet ${id}`;
+const today = DATA.exportedAt ? studyDay(DATA.exportedAt) : (blocks.length ? blocks[blocks.length - 1].day : studyDay(Date.now() / 1000));
+const firstDay = blocks.length ? blocks[0].day : today;
+
+const inRange = (a, b) => blocks.filter(x => x.day >= a && x.day <= b);
+const sum = list => list.reduce((s, x) => s + x.seconds, 0);
+
+// One colour per subject, most studied first, so the biggest ones get the first pastels.
+const totalBySubject = new Map();
+blocks.forEach(b => totalBySubject.set(b.subject, (totalBySubject.get(b.subject) || 0) + b.seconds));
+const colourOf = new Map([...totalBySubject.entries()].sort((a, b) => b[1] - a[1]).map(([id], i) => [id, PASTELS[i % PASTELS.length]]));
+
+// ---- state ----
+let view = "week", offset = 0;
+
+function periodRange() {
+  if (view === "week") {
+    const a = mondayOf(today) + offset * 7;
+    return { a, b: a + 6, label: `${fmtShort(a)} – ${fmtShort(a + 6)}` };
+  }
+  if (view === "month") {
+    const t = dateOf(today);
+    const m = t.getUTCMonth() + offset, y = t.getUTCFullYear() + Math.floor(m / 12), mm = ((m % 12) + 12) % 12;
+    const a = Date.UTC(y, mm, 1) / DAY / 1000, b = Date.UTC(y, mm + 1, 0) / DAY / 1000;
+    return { a, b, label: `${MONTHS[mm]} ${y}.` };
+  }
+  return { a: firstDay, b: today, label: "Sve" };
+}
+
+function canGo(step) {
+  if (view === "all") return false;
+  const next = periodRange.call(null, offset += step); offset -= step;
+  return step > 0 ? next.a <= today : next.b >= firstDay;
+}
+
+function tile(cls, label, value, note) {
+  return `<div class="tile ${cls}"><div class="label">${label}</div><div class="value">${value}</div><div class="note">${note}</div></div>`;
+}
+
+function render() {
+  const range = periodRange();
+  const list = inRange(range.a, range.b);
+  const wk = mondayOf(today), mo = (() => { const t = dateOf(today); return Date.UTC(t.getUTCFullYear(), t.getUTCMonth(), 1) / DAY / 1000; })();
+  const dToday = inRange(today, today), dWeek = inRange(wk, wk + 6), dMonth = inRange(mo, today), dAll = blocks;
+
+  let html = `<h1>Statistika učenja</h1><p class="sub">Podaci s uređaja, stanje na dan ${fmtDate(today)}${DATA.exportedAt ? " u " + fmtClock(DATA.exportedAt) : ""}</p>`;
+  html += `<div class="tiles">`
+    + tile("t-yellow", "Danas", fmtDur(sum(dToday)), fmtBlocks(dToday.length))
+    + tile("t-blue", "Ovaj tjedan", fmtDur(sum(dWeek)), fmtBlocks(dWeek.length))
+    + tile("t-pink", "Ovaj mjesec", fmtDur(sum(dMonth)), fmtBlocks(dMonth.length))
+    + tile("t-green", "Ukupno", fmtDur(sum(dAll)), fmtBlocks(dAll.length)) + `</div>`;
+
+  html += `<div class="controls"><div class="seg">`
+    + [["week", "Tjedan"], ["month", "Mjesec"], ["all", "Sve"]].map(([v, t]) => `<button data-view="${v}" class="${v === view ? "on" : ""}">${t}</button>`).join("")
+    + `</div><div class="nav"><button data-step="-1" ${canGo(-1) ? "" : "disabled"}>‹</button><span class="range">${range.label}</span>`
+    + `<button data-step="1" ${canGo(1) ? "" : "disabled"}>›</button></div></div>`;
+
+  html += `<section class="card"><h2>Ukupno ${fmtDur(sum(list))} · ${fmtBlocks(list.length)}</h2>${barsHtml(range, list)}</section>`;
+  html += `<section class="card"><h2>Po predmetima</h2>${subjectsHtml(list)}</section>`;
+  html += `<section class="card"><h2>Kalendar (zadnjih 18 tjedana)</h2>${calendarHtml()}</section>`;
+  html += `<section class="card"><h2>U koje doba dana učiš</h2>${hoursHtml(list)}</section>`;
+  html += `<section class="card"><h2>Blokovi</h2>${tableHtml(list)}</section>`;
+  html += `<p class="foot">${DATA.damagedRecords ? `Preskočeno oštećenih zapisa: ${DATA.damagedRecords}. ` : ""}Dan učenja počinje u 05:00.</p>`;
+  app.innerHTML = html;
+}
+
+function barsHtml(range, list) {
+  if (!list.length) return `<div class="empty">Nema učenja u ovom razdoblju.</div>`;
+  // Days, or whole weeks when the range is long (the "all" view over many weeks).
+  const span = range.b - range.a + 1, weekly = span > 70;
+  const buckets = [];
+  if (weekly) {
+    for (let w = mondayOf(range.a); w <= range.b; w += 7) buckets.push({ a: w, b: w + 6, label: fmtShort(w) });
+  } else {
+    for (let d = range.a; d <= range.b; d++) buckets.push({ a: d, b: d, label: view === "week" ? WEEKDAYS[weekdayOf(d)] : String(dateOf(d).getUTCDate()) });
+  }
+  buckets.forEach(k => { k.sec = sum(list.filter(x => x.day >= k.a && x.day <= k.b)); });
+  const max = Math.max(3600, ...buckets.map(k => k.sec));
+  const labelEvery = buckets.length > 20 ? Math.ceil(buckets.length / 16) : 1;
+  const bars = buckets.map(k => `<div class="bar ${today >= k.a && today <= k.b ? "today" : ""}" title="${k.a === k.b ? fmtDate(k.a) : fmtShort(k.a) + " – " + fmtShort(k.b)}: ${fmtDur(k.sec)}">`
+    + `<div class="top">${k.sec && buckets.length <= 14 ? fmtDur(k.sec) : ""}</div><div class="fill" style="height:${k.sec / max * 100}%;${k.sec ? "" : "opacity:.35"}"></div></div>`).join("");
+  const axis = buckets.map((k, i) => `<div>${i % labelEvery === 0 ? k.label : ""}</div>`).join("");
+  return `<div class="bars">${bars}</div><div class="axis">${axis}</div>`;
+}
+
+function subjectsHtml(list) {
+  if (!list.length) return `<div class="empty">Nema podataka.</div>`;
+  const by = new Map();
+  list.forEach(x => { const e = by.get(x.subject) || { sec: 0, n: 0 }; e.sec += x.seconds; e.n++; by.set(x.subject, e); });
+  const rows = [...by.entries()].sort((a, b) => b[1].sec - a[1].sec);
+  const max = rows[0][1].sec;
+  return rows.map(([id, e]) => {
+    const [fill] = colourOf.get(id) || PASTELS[0];
+    return `<div class="row"><div class="name" title="${esc(subjectName(id))}">${esc(subjectName(id))}</div>`
+      + `<div class="track"><i style="width:${Math.max(2, e.sec / max * 100)}%;background:${fill}"></i></div>`
+      + `<div class="time">${fmtDur(e.sec)} · ${e.n}</div></div>`;
+  }).join("");
+}
+
+function calendarHtml() {
+  const weeks = 18, start = mondayOf(today) - (weeks - 1) * 7;
+  const perDay = new Map();
+  blocks.forEach(b => perDay.set(b.day, (perDay.get(b.day) || 0) + b.seconds));
+  let cells = "";
+  for (let d = start; d < start + weeks * 7; d++) {
+    const sec = perDay.get(d) || 0;
+    // Pastel yellow for a short day up to green for a long one (4 h or more).
+    const level = Math.min(1, sec / (4 * 3600));
+    const colour = sec === 0 ? "" : `background:color-mix(in srgb, #A9BD7F ${Math.round(30 + level * 70)}%, #F7DB6E)`;
+    const future = d > today ? "opacity:.35;" : "";
+    cells += `<b style="${future}${colour}" title="${fmtDate(d)}: ${sec ? fmtDur(sec) : "ništa"}"></b>`;
+  }
+  const days = ["Pon", "Uto", "Sri", "Čet", "Pet", "Sub", "Ned"].map(x => `<span>${x}</span>`).join("");
+  return `<div class="cal-wrap"><div class="cal-days">${days}</div><div class="cal">${cells}</div></div>`;
+}
+
+function hoursHtml(list) {
+  const hours = new Array(24).fill(0);
+  list.forEach(b => {                                               // spread each block over the hours it covers
+    for (let t = b.start, left = b.seconds; left > 0;) {
+      const toNextHour = 3600 - (t % 3600), step = Math.min(left, toNextHour);
+      hours[Math.floor((t % DAY) / 3600)] += step;
+      t += step; left -= step;
+    }
+  });
+  const max = Math.max(...hours);
+  if (!max) return `<div class="empty">Nema podataka.</div>`;
+  const bars = hours.map((s, h) => `<div style="height:${s / max * 100}%;${s ? "" : "opacity:.3"}" title="${pad(h)}:00 – ${fmtDur(s)}"></div>`).join("");
+  const axis = hours.map((_, h) => `<span>${h % 3 === 0 ? pad(h) : ""}</span>`).join("");
+  return `<div class="hours">${bars}</div><div class="hours-axis">${axis}</div>`;
+}
+
+function tableHtml(list) {
+  if (!list.length) return `<div class="empty">Nema blokova.</div>`;
+  const shown = [...list].reverse().slice(0, 300);
+  const rows = shown.map(b => `<tr><td>${fmtDate(studyDay(b.start))}</td><td>${fmtClock(b.start)}</td><td>${esc(subjectName(b.subject))}</td><td class="r">${fmtDur(b.seconds)}</td></tr>`).join("");
+  const more = list.length > shown.length ? `<div class="empty">Prikazano zadnjih ${shown.length} od ${list.length}. Svi blokovi su u datoteci podaci.json.</div>` : "";
+  return `<table><thead><tr><th>Datum</th><th>Početak</th><th>Predmet</th><th class="r">Trajanje</th></tr></thead><tbody>${rows}</tbody></table>${more}`;
+}
+
+app.addEventListener("click", e => {
+  const view_ = e.target.closest("[data-view]"), step = e.target.closest("[data-step]");
+  if (view_) { view = view_.dataset.view; offset = 0; render(); }
+  else if (step && !step.disabled) { offset += Number(step.dataset.step); render(); }
+});
+render();
+</script>
+</body>
+</html>

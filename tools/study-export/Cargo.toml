@@ -1,0 +1,14 @@
+[package]
+name = "study-export"
+version = "0.1.0"
+edition = "2021"
+description = "Reads the study tracker over USB, saves the data on the desktop and opens the statistics page"
+
+[dependencies]
+serialport = { version = "4", default-features = false }
+dirs = "5"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true

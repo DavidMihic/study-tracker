@@ -13,6 +13,7 @@
 #include "drivers/display.h"
 #include "drivers/flash_store.h"
 #include "drivers/input.h"
+#include "drivers/pc_link.h"
 #include "drivers/rtc_clock.h"
 
 namespace {
@@ -60,4 +61,5 @@ void loop() {
   Buzzer::update();
   App::update();
   Persistence::update();
+  PcLink::update();
 }

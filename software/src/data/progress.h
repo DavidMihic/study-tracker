@@ -26,6 +26,9 @@ void recordSession(size_t subjectIndex, uint32_t seconds);
 // Used when loading from flash: sets all of a subject's numbers at once.
 void loadStats(size_t subjectIndex, uint32_t totalSeconds, uint16_t sessions, bool favorite);
 
+// Corrects a subject's totals by a difference (the PC program edited a block). Never goes below zero.
+void adjustStats(size_t subjectIndex, int32_t deltaSeconds, int32_t deltaSessions);
+
 // True if the subject has any recorded time or sessions.
 bool hasStats(size_t subjectIndex);
 

@@ -4,6 +4,7 @@
 #include <emscripten.h>
 #include "app/app.h"
 #include "app/brightness.h"
+#include "app/love_notes.h"
 #include "app/app_state.h"
 #include "app/navigation.h"
 #include "app/persistence.h"
@@ -95,6 +96,24 @@ EMSCRIPTEN_KEEPALIVE void sim_skip(int seconds) { Sim::skipMs((uint32_t)seconds 
 EMSCRIPTEN_KEEPALIVE int sim_screensaver() {
   if (AppState::session().phase() != Session::Phase::Idle) return 0;
   Nav::go(ScreenId::Screensaver);
+  return 1;
+}
+
+// Demo shortcut: the next block that counts gets a little note on its break screen.
+EMSCRIPTEN_KEEPALIVE void sim_love_note() { LoveNotes::forceNext(); }
+
+// Demo shortcut: jumps straight to the break screen after a finished 25 minute block, with a little note.
+// Nothing is recorded (no total, no log entry). Refused while a block or break is running. Returns 1 if it worked.
+EMSCRIPTEN_KEEPALIVE int sim_note_screen() {
+  Session& session = AppState::session();
+  if (session.phase() != Session::Phase::Idle) return 0;
+  const uint32_t now = Rtc::now().unixtime();
+  session.startStudy(now - 1500, 0, 1500);
+  const uint32_t length = session.endStudy(now);
+  AppState::lastBlock().seconds = length;
+  AppState::lastBlock().counted = true;
+  LoveNotes::forceNext();
+  Nav::go(ScreenId::Break);
   return 1;
 }
 

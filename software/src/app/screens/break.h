@@ -13,8 +13,10 @@ class BreakScreen : public Screen {
 
  private:
   void closeMenu();
+  void drawNote();
 
-  TextField title_, timer_, lastBlock_, hint_;
+  TextField title_, timer_, lastBlock_, note_, hint_;
+  const char* noteText_ = nullptr;   // a little note for her, now and then (app/love_notes)
   CardMenu menu_;
   bool redraw_ = true;
 };

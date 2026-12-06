@@ -63,6 +63,7 @@
       <p class="note">Preskakanje vremena: pokreni učenje pa dodaj minute da vidiš što se događa kad se dosegne cilj.</p>
       <div class="row" style="margin-top:10px">
         <button id="saver">Čuvar zaslona</button>
+        <button id="note">Poruka</button>
         <button id="power">Nestanak struje</button>
         <button id="reset">Vrati početne podatke</button>
       </div>
@@ -215,6 +216,9 @@
   }
   $("saver").addEventListener("click", () => {
     say(core._sim_screensaver() ? "Bilo koji okret ili klik budi uređaj." : "Čuvar zaslona ne pali se dok traje učenje ili pauza.");
+  });
+  $("note").addEventListener("click", () => {
+    say(core._sim_note_screen() ? "Pauza s porukom. Klik za izbornik; opet \"Poruka\" prikaže drugu (nakon povratka na početni zaslon)." : "Poruka se može prikazati samo s početnog zaslona, dok ne traje učenje ili pauza.");
   });
   $("power").addEventListener("click", () => {
     if (!persistent) { say("Preglednik ne dopušta spremanje podataka pa ovo ovdje ne radi."); return; }

@@ -33,6 +33,14 @@ void reset() {
 
 const SubjectStats& stats(size_t subjectIndex) { return table[subjectIndex]; }
 
+void adjustStats(size_t subjectIndex, int32_t deltaSeconds, int32_t deltaSessions) {
+  SubjectStats& s = table[subjectIndex];
+  const int64_t seconds = (int64_t)s.totalSeconds + deltaSeconds;
+  const int64_t sessions = (int64_t)s.sessions + deltaSessions;
+  s.totalSeconds = seconds < 0 ? 0 : (uint32_t)seconds;
+  s.sessions = sessions < 0 ? 0 : (uint16_t)sessions;
+}
+
 void recordSession(size_t subjectIndex, uint32_t seconds) {
   table[subjectIndex].totalSeconds += seconds;
   table[subjectIndex].sessions++;

@@ -38,6 +38,8 @@ export async function captureScreens(corePath) {
   const turn = (n) => device.turn(n), click = () => device.click(), run = (ms) => device.run(ms);
 
   shot("home");
+  device.core._sim_note_screen(); run(300); shot("noteScreen");      // the demo shortcut that jumps straight to the break with a note
+  click(); turn(1); click(); run(300);                              // back to Home
   click(); shot("homeMenu");
 
   // Subject picker
@@ -71,6 +73,7 @@ export async function captureScreens(corePath) {
   run(1200); shot("restored");
   device = before;
 
+  device.core._sim_love_note();                     // the break after this block shows a little note
   click(); turn(1); click(); run(1500); shot("break");
   click(); shot("breakMenu");
   turn(1); click(); run(300);                       // home
