@@ -33,7 +33,7 @@ command -v node >/dev/null || fail "node not found. Install Node.js (see README.
 mkdir -p "$build" "$dist"
 
 includes=(-I"$here/shim" -I"$here/src" -I"$sw/src" -I"$gfx" -I"$u8g2")
-flags=(-Oz -Uunix -DARDUINO=10819 -DDUMMY_DATA -ffunction-sections -fdata-sections)
+flags=(-DSTUDY_PALETTE=${PALETTE:-1} -Oz -Uunix -DARDUINO=10819 -DDUMMY_DATA -ffunction-sections -fdata-sections)
 
 # The firmware: everything except main.cpp and the drivers that need real hardware.
 sources=()

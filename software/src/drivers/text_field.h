@@ -13,6 +13,12 @@ class TextField {
   enum class Align : uint8_t { Left, Center, Right };
   enum class IconSide : uint8_t { None, Before, After };   // a small icon in front of / right after the text
 
+  // Rounded list-row highlight ("pill"). A row made of a left and a right field gives the left one Left and
+  // the right one Right, a single-field row Whole: the outer ends get a small margin and round corners, the
+  // joint in the middle stays straight. Needs a set() afterwards.
+  enum class Pill : uint8_t { None, Left, Right, Whole };
+  void setPill(Pill pill) { if (pill != pill_) { pill_ = pill; stale_ = true; } }
+
   // Where the field is and how it looks. padding = space between the field edge and the text.
   void configure(int16_t x, int16_t y, int16_t width, int16_t height, Display::Font font, Align align,
                  uint16_t foreground, uint16_t background = Colors::kBackground, int16_t padding = 0);
@@ -70,6 +76,7 @@ class TextField {
   uint16_t foreground_ = Colors::kText;
   uint16_t background_ = Colors::kBackground;
   char text_[kMaxBytes] = "";
+  Pill pill_ = Pill::None;
   bool drawn_ = false;
   bool stale_ = false;     // icon or scroll changed since the last draw
   Icons::Icon icon_ = Icons::Icon::Star;

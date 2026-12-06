@@ -145,14 +145,15 @@ void StatsScreen::drawWeek(uint32_t today, int weeksBack) {
   for (int i = 0; i < 7; i++) {
     const int16_t x = kBarsLeft + i * (kBarWidth + kBarGap);
     const bool isToday = (first + i == today);
-    const uint16_t color = isToday ? Colors::kWarning : Colors::kAccent;
+    const uint16_t color = isToday ? Colors::kYellow : Colors::kBlue;
 
     if (days[i].seconds == 0) {
       tft.fillRect(x, kBaseline - 1, kBarWidth, 2, Colors::kDim);        // an empty day: just a thin line
     } else {
       int16_t height = (int16_t)((uint64_t)days[i].seconds * kMaxBarHeight / scale);
       if (height < 3) height = 3;
-      tft.fillRect(x, kBaseline - height, kBarWidth, height, color);
+      tft.fillRoundRect(x, kBaseline - height, kBarWidth, height + 4, 5, color);
+      tft.fillRect(x, kBaseline, kBarWidth, 4, Colors::kBackground);
 
       // The time just above the bar (days without study get no label). The field is as wide as the bar's
       // slot (bar + gap) so neighbouring labels never overlap.

@@ -1,4 +1,5 @@
 #include "drivers/text_field.h"
+#include <math.h>
 #include <string.h>
 
 namespace {
@@ -50,6 +51,22 @@ const char* skipChars(const char* text, int chars) {
   return text;
 }
 
+// Paints the part of a corner that lies outside a circle of radius r with `color` (the surrounding colour).
+// corner: 0 = top left, 1 = top right, 2 = bottom left, 3 = bottom right. (x, y) is the corner of the box.
+void paintOutsideCorner(int16_t x, int16_t y, int16_t w, int16_t h, int16_t r, int corner, uint16_t color) {
+  for (int16_t dy = 0; dy < r; dy++) {
+    const float rise = r - dy - 0.5f;
+    const int16_t cut = r - (int16_t)(sqrtf((float)r * r - rise * rise) + 0.5f);
+    if (cut <= 0) continue;
+    const int16_t rowY = (corner < 2) ? y + dy : y + h - 1 - dy;
+    const int16_t startX = (corner % 2 == 0) ? x : x + w - cut;
+    Display::tft().fillRect(startX, rowY, cut, 1, color);
+  }
+}
+
+constexpr int16_t kPillInset = 5;     // margin at the outer ends of a pill
+constexpr int16_t kPillRadius = 9;
+
 }  // namespace
 
 void TextField::configure(int16_t x, int16_t y, int16_t width, int16_t height, Display::Font font,
@@ -63,6 +80,7 @@ void TextField::configure(int16_t x, int16_t y, int16_t width, int16_t height, D
   scroll_ = -1;
   stale_ = false;
   drawn_ = false;
+  pill_ = Pill::None;
 }
 
 int16_t TextField::room() const {
@@ -186,7 +204,27 @@ void TextField::drawCells() {
 
 void TextField::draw() {
   if (font_ == Display::Font::Clock) { drawCells(); return; }
-  Display::tft().fillRect(x_, y_, width_, height_, background_);
+  if (pill_ == Pill::None) {
+    Display::tft().fillRect(x_, y_, width_, height_, background_);
+  } else {
+    // The page colour first, then the highlight inside it with round outer corners.
+    const bool leftEnd = (pill_ == Pill::Left || pill_ == Pill::Whole);
+    const bool rightEnd = (pill_ == Pill::Right || pill_ == Pill::Whole);
+    const int16_t ix = x_ + (leftEnd ? kPillInset : 0);
+    const int16_t iw = width_ - (leftEnd ? kPillInset : 0) - (rightEnd ? kPillInset : 0);
+    Display::tft().fillRect(x_, y_, width_, height_, Colors::kBackground);
+    if (background_ != Colors::kBackground) {
+      Display::tft().fillRect(ix, y_ + 1, iw, height_ - 2, background_);
+      if (leftEnd) {
+        paintOutsideCorner(ix, y_ + 1, iw, height_ - 2, kPillRadius, 0, Colors::kBackground);
+        paintOutsideCorner(ix, y_ + 1, iw, height_ - 2, kPillRadius, 2, Colors::kBackground);
+      }
+      if (rightEnd) {
+        paintOutsideCorner(ix, y_ + 1, iw, height_ - 2, kPillRadius, 1, Colors::kBackground);
+        paintOutsideCorner(ix, y_ + 1, iw, height_ - 2, kPillRadius, 3, Colors::kBackground);
+      }
+    }
+  }
 
   char shown[kMaxBytes];
   strncpy(shown, scroll_ >= 0 ? skipChars(text_, scroll_) : text_, kMaxBytes - 1);

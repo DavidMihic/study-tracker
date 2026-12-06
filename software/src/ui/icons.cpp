@@ -6,12 +6,42 @@ namespace {
 
 constexpr float kPi = 3.14159265f;
 
-// A line drawn 3 pixels thick.
-void thickLine(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint16_t color) {
+// A line with round ends, `radius` pixels from the centre line to the edge (so radius 2 = 5 px thick).
+void roundLine(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t radius, uint16_t color) {
   Adafruit_ST7789& t = Display::tft();
-  t.drawLine(x0, y0, x1, y1, color);
-  t.drawLine(x0 + 1, y0, x1 + 1, y1, color);
-  t.drawLine(x0, y0 + 1, x1, y1 + 1, color);
+  const int16_t steps = max(abs(x1 - x0), abs(y1 - y0));
+  if (steps == 0) { t.fillCircle(x0, y0, radius, color); return; }
+  for (int16_t i = 0; i <= steps; i++) {
+    t.fillCircle(x0 + (int32_t)(x1 - x0) * i / steps, y0 + (int32_t)(y1 - y0) * i / steps, radius, color);
+  }
+}
+
+// A rectangle centred exactly on cx, `half` pixels to each side (so 2 * half + 1 wide), drawn row by row. The
+// Adafruit fillRoundRect rounds its left and right corners differently when the width is odd, which made the
+// house lopsided. radius 0 = square corners; roundBottom false = only the top corners are rounded.
+void symRoundRect(int16_t cx, int16_t top, int16_t half, int16_t height, int16_t radius, bool roundBottom,
+                  uint16_t color) {
+  for (int16_t row = 0; row < height; row++) {
+    const int16_t fromBottom = height - 1 - row;
+    int16_t d = -1;                                   // distance from the nearest rounded edge, if any
+    if (row < radius) d = row;
+    else if (roundBottom && fromBottom < radius) d = fromBottom;
+    int16_t inset = 0;
+    if (d >= 0) {
+      const float dy = radius - d - 0.5f;
+      inset = radius - (int16_t)(sqrtf((float)radius * radius - dy * dy) + 0.5f);
+    }
+    Display::tft().fillRect(cx - half + inset, top + row, 2 * (half - inset) + 1, 1, color);
+  }
+}
+
+// A triangle with rounded corners: the three corner points are given already pulled in by `r`.
+void roundTriangle(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t x2, int16_t y2, int16_t r,
+                   uint16_t color) {
+  Display::tft().fillTriangle(x0, y0, x1, y1, x2, y2, color);
+  roundLine(x0, y0, x1, y1, r, color);
+  roundLine(x1, y1, x2, y2, r, color);
+  roundLine(x2, y2, x0, y0, r, color);
 }
 
 // A rectangle that starts at distance r0 from the centre and ends at r1, pointing in direction `angle`
@@ -36,62 +66,81 @@ void draw(Icon icon, int16_t cx, int16_t cy, uint16_t color, uint16_t background
   Adafruit_ST7789& t = Display::tft();
   switch (icon) {
     case Icon::Play:
-      t.fillTriangle(cx - 8, cy - 13, cx - 8, cy + 13, cx + 13, cy, color);
+      roundTriangle(cx - 6, cy - 10, cx - 6, cy + 10, cx + 10, cy, 3, color);
       break;
 
     case Icon::Pause:
-      t.fillRect(cx - 11, cy - 13, 8, 26, color);
-      t.fillRect(cx + 3, cy - 13, 8, 26, color);
+      t.fillRoundRect(cx - 11, cy - 13, 9, 26, 4, color);
+      t.fillRoundRect(cx + 2, cy - 13, 9, 26, 4, color);
       break;
 
     case Icon::Stop:
-      t.fillRect(cx - 12, cy - 12, 24, 24, color);
+      t.fillRoundRect(cx - 12, cy - 12, 24, 24, 7, color);
       break;
 
     case Icon::Gear:
-      // Eight wide, short teeth on a round body, with a hole: reads as a cog, not a flower.
-      for (int k = 0; k < 8; k++) spoke(cx, cy, k * kPi / 4, 8, 14, 3.5f, color);
-      t.fillCircle(cx, cy, 10, color);
+      // A round body with eight round bumps for teeth and a hole: friendly cog.
+      for (int k = 0; k < 8; k++) {
+        t.fillCircle(cx + (int16_t)lroundf(cosf(k * kPi / 4) * 11.5f), cy + (int16_t)lroundf(sinf(k * kPi / 4) * 11.5f), 3, color);
+      }
+      t.fillCircle(cx, cy, 11, color);
       t.fillCircle(cx, cy, 4, background);
       break;
 
     case Icon::Book:
-      t.fillRect(cx - 12, cy - 14, 24, 28, color);         // cover
-      t.fillRect(cx - 7, cy - 11, 17, 22, background);     // pages (leaves the spine on the left)
-      t.fillRect(cx - 4, cy - 6, 11, 2, color);            // two lines of text
-      t.fillRect(cx - 4, cy, 11, 2, color);
+      t.fillRoundRect(cx - 12, cy - 14, 24, 28, 5, color);         // cover
+      t.fillRoundRect(cx - 7, cy - 11, 16, 20, 3, background);     // pages (leaves the spine on the left)
+      t.fillRoundRect(cx - 3, cy - 6, 9, 3, 1, color);             // two lines of text
+      t.fillRoundRect(cx - 3, cy, 9, 3, 1, color);
       break;
 
-    case Icon::Home:
-      t.fillTriangle(cx - 14, cy - 1, cx + 14, cy - 1, cx, cy - 14, color);   // roof
-      t.fillRect(cx - 10, cy - 1, 20, 14, color);                             // walls
-      t.fillRect(cx - 3, cy + 4, 6, 9, background);                           // door
+    case Icon::Home: {
+      // Everything is centred exactly on cx, so the house is symmetric. Roof: a 45 degree triangle, one pixel
+      // wider on each side per row (peak 3 px wide at cy - 12, eaves 29 px wide). Then walls and an arched door.
+      for (int i = 0; i < 14; i++) {
+        const int half = 1 + i;
+        t.fillRect(cx - half, cy - 12 + i, 2 * half + 1, 1, color);
+      }
+      symRoundRect(cx, cy - 3, 11, 15, 3, true, color);          // walls
+      symRoundRect(cx, cy + 4, 3, 10, 3, false, background);     // door
       break;
+    }
 
     case Icon::Check:
-      thickLine(cx - 12, cy, cx - 4, cy + 9, color);
-      thickLine(cx - 4, cy + 9, cx + 12, cy - 9, color);
+      roundLine(cx - 10, cy, cx - 3, cy + 8, 2, color);
+      roundLine(cx - 3, cy + 8, cx + 10, cy - 8, 2, color);
       break;
 
     case Icon::Cross:
-      thickLine(cx - 10, cy - 10, cx + 10, cy + 10, color);
-      thickLine(cx - 10, cy + 10, cx + 10, cy - 10, color);
+      roundLine(cx - 9, cy - 9, cx + 9, cy + 9, 2, color);
+      roundLine(cx - 9, cy + 9, cx + 9, cy - 9, 2, color);
       break;
 
     case Icon::Snowflake:
-      // Three lines through the centre = six arms, each with a little cross-stroke near its tip.
+      // Six arms, each with two pairs of side branches (one near the middle, one near the tip) and a
+      // little fork at the end: reads as a crystal, not an asterisk.
       for (int k = 0; k < 6; k++) {
-        float a = k * kPi / 3;
-        spoke(cx, cy, a, 0, 14, 1.0f, color);
-        spoke(cx + (int16_t)lroundf(cosf(a) * 8), cy + (int16_t)lroundf(sinf(a) * 8), a + kPi / 2, 0, 4, 0.8f, color);
-        spoke(cx + (int16_t)lroundf(cosf(a) * 8), cy + (int16_t)lroundf(sinf(a) * 8), a - kPi / 2, 0, 4, 0.8f, color);
+        const float a = k * kPi / 3;
+        spoke(cx, cy, a, 0, 15, 0.9f, color);
+        const float radii[2] = {6.0f, 10.5f};
+        const float lengths[2] = {3.0f, 3.5f};
+        for (int j = 0; j < 2; j++) {
+          const int16_t bx = cx + (int16_t)lroundf(cosf(a) * radii[j]);
+          const int16_t by = cy + (int16_t)lroundf(sinf(a) * radii[j]);
+          spoke(bx, by, a + kPi / 4, 0, lengths[j], 0.6f, color);
+          spoke(bx, by, a - kPi / 4, 0, lengths[j], 0.6f, color);
+        }
       }
-      t.fillCircle(cx, cy, 2, color);
+      t.fillCircle(cx, cy, 1, color);
       break;
 
     case Icon::Sun:
       t.fillCircle(cx, cy, 7, color);
-      for (int k = 0; k < 8; k++) spoke(cx, cy, k * kPi / 4, 10, 15, 1.5f, color);
+      for (int k = 0; k < 8; k++) {
+        float a = k * kPi / 4;
+        roundLine(cx + (int16_t)lroundf(cosf(a) * 11), cy + (int16_t)lroundf(sinf(a) * 11),
+                  cx + (int16_t)lroundf(cosf(a) * 14), cy + (int16_t)lroundf(sinf(a) * 14), 1, color);
+      }
       break;
 
     case Icon::Star: {
@@ -108,23 +157,23 @@ void draw(Icon icon, int16_t cx, int16_t cy, uint16_t color, uint16_t background
     }
 
     case Icon::Back:
-      t.fillTriangle(cx - 12, cy, cx + 8, cy - 13, cx + 8, cy + 13, color);
+      roundTriangle(cx - 8, cy, cx + 5, cy - 9, cx + 5, cy + 9, 3, color);
       break;
 
     case Icon::BackSmall:
-      t.fillTriangle(cx - 5, cy, cx + 4, cy - 6, cx + 4, cy + 6, color);
+      roundTriangle(cx - 3, cy, cx + 3, cy - 4, cx + 3, cy + 4, 1, color);
       break;
 
     case Icon::Chart:
-      t.fillRect(cx - 13, cy + 1, 7, 12, color);
-      t.fillRect(cx - 3, cy - 6, 7, 19, color);
-      t.fillRect(cx + 7, cy - 13, 7, 26, color);
+      t.fillRoundRect(cx - 13, cy + 1, 8, 13, 3, color);
+      t.fillRoundRect(cx - 4, cy - 6, 8, 20, 3, color);
+      t.fillRoundRect(cx + 5, cy - 14, 8, 28, 3, color);
       break;
 
     case Icon::Return:
-      t.fillRect(cx - 7, cy - 7, 2, 11, color);                          // down ...
-      t.fillRect(cx - 7, cy + 2, 11, 2, color);                          // ... then right
-      t.fillTriangle(cx + 8, cy + 3, cx + 2, cy - 2, cx + 2, cy + 8, color);   // arrow head
+      roundLine(cx - 6, cy - 6, cx - 6, cy + 3, 1, color);              // down ...
+      roundLine(cx - 6, cy + 3, cx + 3, cy + 3, 1, color);              // ... then right
+      roundTriangle(cx + 6, cy + 3, cx + 2, cy - 1, cx + 2, cy + 7, 1, color);   // arrow head
       break;
   }
 }

@@ -47,7 +47,8 @@ void ResetScreen::showMenu() {
   hint_.configure(0, 208, 320, 22, Font::Small, Align::Center, Colors::kMuted);
   for (uint8_t r = 0; r < kRowCount; r++) {
     label_[r].configure(0, kRowsY + r * kRowHeight, 320, kRowHeight - 2, Font::Body, Align::Left,
-                        Colors::kText, Colors::kBackground, 8);
+                        Colors::kText, Colors::kBackground, 14);
+    label_[r].setPill(TextField::Pill::Whole);
   }
   title_.set(Strings::kResetTitle);
   hint_.set(Strings::kYearHint);

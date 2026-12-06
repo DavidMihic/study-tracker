@@ -11,6 +11,19 @@ constexpr int16_t kCardTop = CardMenu::kBandTop + 4;
 constexpr int16_t kGap = 8;
 constexpr int16_t kMaxCardWidth = 96;
 
+// Each card has its own pastel, picked by what it does.
+struct Tint { uint16_t fill, ink; };
+Tint tintFor(Icons::Icon icon) {
+  using I = Icons::Icon;
+  switch (icon) {
+    case I::Play: case I::Check:               return {Colors::kGreen, Colors::kGreenInk};
+    case I::Book: case I::Home: case I::Snowflake: return {Colors::kBlue, Colors::kBlueInk};
+    case I::Chart: case I::Pause: case I::Sun: return {Colors::kYellow, Colors::kYellowInk};
+    case I::Gear: case I::Stop: case I::Cross: return {Colors::kPink, Colors::kPinkInk};
+    default:                                   return {Colors::kCard, Colors::kMuted};
+  }
+}
+
 }  // namespace
 
 void CardMenu::layout() {
@@ -47,13 +60,15 @@ void CardMenu::drawCard(uint8_t index) {
   Adafruit_ST7789& t = Display::tft();
   bool selected = (index == selected_);
   int16_t x = left_ + index * (cardWidth_ + kGap);
-  uint16_t fill = selected ? Colors::kSelection : Colors::kCard;
-  uint16_t ink = selected ? Colors::kText : Colors::kMuted;
+  const Tint tint = tintFor(cards_[index].icon);
+  // Selected: the full pastel with a dark outline. Not selected: the same pastel, much paler, no outline.
+  uint16_t fill = selected ? tint.fill : Colors::mix(tint.fill, Colors::kBackground, 150);
+  uint16_t ink = selected ? Colors::kText : tint.ink;
 
-  t.fillRoundRect(x, kCardTop, cardWidth_, kCardHeight, 8, fill);
-  // The border is always drawn (in the fill colour when not selected) so the card never changes size.
-  t.drawRoundRect(x, kCardTop, cardWidth_, kCardHeight, 8, selected ? Colors::kAccent : fill);
-  t.drawRoundRect(x + 1, kCardTop + 1, cardWidth_ - 2, kCardHeight - 2, 7, selected ? Colors::kAccent : fill);
+  // The outline is always drawn (in the background colour when not selected) so the card never changes size.
+  uint16_t outline = selected ? Colors::kText : Colors::kBackground;
+  t.fillRoundRect(x, kCardTop, cardWidth_, kCardHeight, 14, outline);
+  t.fillRoundRect(x + 3, kCardTop + 3, cardWidth_ - 6, kCardHeight - 6, 11, fill);
 
   Icons::draw(cards_[index].icon, x + cardWidth_ / 2, kCardTop + 24, ink, fill);
 

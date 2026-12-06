@@ -56,9 +56,11 @@ void SettingsScreen::enter() {
   for (uint8_t r = 0; r < kVisibleRows; r++) {
     int16_t y = kRowsY + r * kRowHeight;
     label_[r].configure(0, y, kLabelWidth, kRowHeight - 2, Font::Body, Align::Left, Colors::kText,
-                        Colors::kBackground, 8);
+                        Colors::kBackground, 12);
+    label_[r].setPill(TextField::Pill::Left);
     value_[r].configure(kLabelWidth, y, kValueWidth, kRowHeight - 2, Font::Body, Align::Right,
-                        Colors::kMuted, Colors::kBackground, 8);
+                        Colors::kMuted, Colors::kBackground, 6);
+    value_[r].setPill(TextField::Pill::Right);
   }
   title_.set(Strings::kSettingsTitle);
   arrows_.reset();

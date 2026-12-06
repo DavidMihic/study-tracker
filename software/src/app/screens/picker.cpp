@@ -24,7 +24,7 @@ constexpr int16_t kRowsY = 34;
 constexpr int16_t kRowHeight = 32;
 constexpr int16_t kScreenWidth = 320;
 constexpr int16_t kTextWidth = kScreenWidth - ScrollArrows::kReservedWidth;   // title and hint leave the corners free
-constexpr int16_t kRightPadding = 6;   // each side of the study-time text
+constexpr int16_t kRightPadding = 11;   // each side of the study-time text
 constexpr int16_t kHintY = 204;
 
 // Sliding name of the focused row: wait, then one character per step, hold at the end, repeat.
@@ -44,9 +44,11 @@ void PickerScreen::setupFields() {
     int16_t y = kRowsY + r * kRowHeight;
     // The two fields share the row; drawRows() gives the study time only the width it needs.
     rowLeft_[r].configure(0, y, kScreenWidth, kRowHeight, Font::Body, Align::Left, Colors::kText,
-                          Colors::kBackground, 6);
+                          Colors::kBackground, 10);
+    rowLeft_[r].setPill(TextField::Pill::Left);
     rowRight_[r].configure(kScreenWidth, y, 0, kRowHeight, Font::Small, Align::Right,
                            Colors::kMuted, Colors::kBackground, kRightPadding);
+    rowRight_[r].setPill(TextField::Pill::Right);
   }
   arrows_.reset();
   if (cardMode()) hint_.set("");   // the other modes set their hint in drawHeader()
@@ -390,7 +392,7 @@ void PickerScreen::describe(const Item& item, char* left, size_t leftSize, char*
       const SubjectStats& stats = Progress::stats(item.subjectIndex);
       snprintf(left, leftSize, "%s", Subjects::at(item.subjectIndex).name);
       if (stats.totalSeconds > 0) Format::duration(right, rightSize, stats.totalSeconds);
-      if (stats.favorite) look = {true, Icon::Star, Colors::kWarning, TextField::IconSide::Before};
+      if (stats.favorite) look = {true, Icon::Star, Colors::kStar, TextField::IconSide::Before};
       break;
     }
     case Item::Kind::ElectivesFolder:
@@ -424,6 +426,7 @@ void PickerScreen::drawRows() {
     size_t position = top_ + r;
     if (position >= itemCount_) {
       rowLeft_[r].clearIcon();
+      rowLeft_[r].setPill(TextField::Pill::Whole);
       rowLeft_[r].setScroll(-1);
       rowLeft_[r].setBounds(0, kScreenWidth);
       rowRight_[r].setBounds(kScreenWidth, 0);
@@ -440,6 +443,8 @@ void PickerScreen::drawRows() {
 
     // The study time gets only the width it needs; the rest of the row belongs to the name.
     int16_t rightWidth = right[0] ? Display::textWidth(Font::Small, right) + 2 * kRightPadding : 0;
+    // No study time on this row: the name field is the whole row, so it carries both rounded ends.
+    rowLeft_[r].setPill(rightWidth > 0 ? TextField::Pill::Left : TextField::Pill::Whole);
     rowLeft_[r].setBounds(0, kScreenWidth - rightWidth);
     rowRight_[r].setBounds(kScreenWidth - rightWidth, rightWidth);
 

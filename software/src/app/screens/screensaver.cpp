@@ -20,18 +20,19 @@ constexpr int16_t kBandTop = kBaseline - Ecg::kMaxUp - 4;   // 3 px thick line: 
 constexpr int16_t kBandHeight = Ecg::kMaxUp + Ecg::kMaxDown + 8;
 constexpr uint32_t kPixelsPerSecond = Ecg::kBeatWidth;   // one beat per second (60 bpm)
 constexpr int16_t kGapAhead = 10;                     // the erased gap in front of the moving line
-constexpr uint16_t kTraceColor = Colors::kGood;
+constexpr uint16_t kTraceColor = Colors::kNightTrace;
+constexpr uint16_t kNight = Colors::kNightBackground;
 
 int16_t yAt(uint32_t pixel) { return kBaseline + Ecg::offset((int)(pixel % Ecg::kBeatWidth)); }
 
 }  // namespace
 
 void ScreensaverScreen::enter() {
-  Display::clear(Colors::kBackground);
+  Display::clear(kNight);
   Backlight::set(min<int>(Progress::brightness(), Config::kScreensaverBrightness));
 
-  clock_.configure(10, 24, 300, 54, Font::Clock, Align::Center, Colors::kAccent);
-  date_.configure(10, 84, 300, 26, Font::Body, Align::Center, Colors::kMuted);
+  clock_.configure(10, 24, 300, 54, Font::Clock, Align::Center, Colors::kNightAccent, kNight);
+  date_.configure(10, 84, 300, 26, Font::Body, Align::Center, Colors::kNightText, kNight);
 
   startMs_ = millis();
   lastPixel_ = 0;
@@ -76,7 +77,7 @@ void ScreensaverScreen::drawTrace() {
   for (uint32_t p = from; p <= pixel; p++) {
     const int16_t x = p % kWidth;
     const int16_t y = yAt(p);
-    tft.fillRect((x + kGapAhead) % kWidth, kBandTop, 1, kBandHeight, Colors::kBackground);   // erase ahead
+    tft.fillRect((x + kGapAhead) % kWidth, kBandTop, 1, kBandHeight, kNight);   // erase ahead
     if (x == 0 || p != lastPixel_ + 1) {
       tft.fillRect(x, y - 1, 2, 3, kTraceColor);   // start of a sweep: a 2 x 3 dot
     } else {
