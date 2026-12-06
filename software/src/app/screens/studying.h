@@ -21,11 +21,20 @@ class StudyingScreen : public Screen {
   void drawStatus(Shown state);   // the line under the timer and the timer colour
   void drawTimer();
 
+  // Progress ring around the timer while the block is below its target: a pale track of round dots, filled
+  // clockwise from the top. It is removed when the target is reached (the timer keeps counting).
+  void updateRing(Shown state, uint32_t now);
+  void drawRingDots(int from, int to, uint16_t color);
+
   TextField subject_, timer_, target_, hint_;
   CardMenu menu_;
   bool redraw_ = true;
   Shown shown_ = Shown::Running;
   bool statusDrawn_ = false;
+  bool ringVisible_ = false;
+  bool ringDirty_ = true;      // something painted over the ring (the card menu): draw all of it again
+  int ringFilled_ = 0;         // how many dots are filled on the screen
+  uint16_t ringColor_ = 0;
 
   // Power came back while the block was running: beep until she touches the device, so the block can
   // never sit paused unnoticed.

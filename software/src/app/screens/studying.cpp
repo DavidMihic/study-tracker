@@ -1,4 +1,5 @@
 #include "app/screens/studying.h"
+#include <math.h>
 #include "app/app_state.h"
 #include "app/navigation.h"
 #include "app/persistence.h"
@@ -18,14 +19,24 @@ using Icons::Icon;
 
 namespace {
 constexpr uint32_t kAlertRepeatMs = 20000;   // the power-cut alert repeats until she touches the device
+
+// The progress ring. Its inner edge (kRingRadius - kDotRadius) must stay clear of the timer and target fields,
+// which are narrowed to fit inside it (see enter()), because a field's background fill would wipe the ring.
+constexpr int16_t kRingCx = 160, kRingCy = 126;
+constexpr int16_t kRingRadius = 72;
+constexpr int16_t kDotRadius = 4;
+constexpr int kRingDots = 150;              // 25 min / 150 = one dot every 10 s
+constexpr float kPi = 3.14159265f;
 }
 
 void StudyingScreen::enter() {
   Display::clear(Colors::kBackground);
 
   subject_.configure(10, 14, 300, 34, Font::Heading, Align::Center, Colors::kText);
-  timer_.configure(10, 70, 300, 54, Font::Clock, Align::Center, Colors::kAccent);
-  target_.configure(10, 134, 300, 26, Font::Body, Align::Center, Colors::kMuted);
+  // Timer and target text sit inside the progress ring, so these two fields are narrow (110 and 108 px). The timer field must stay 54 px high: the digits are taller than 46 px and
+  // anything outside the field is never erased.
+  timer_.configure(105, 91, 110, 54, Font::Clock, Align::Center, Colors::kAccent);
+  target_.configure(106, 146, 108, 20, Font::Body, Align::Center, Colors::kMuted);
   hint_.configure(10, 208, 300, 22, Font::Small, Align::Center, Colors::kMuted);
 
   menu_.close();
@@ -41,6 +52,9 @@ void StudyingScreen::enter() {
   }
 
   statusDrawn_ = false;
+  ringVisible_ = false;
+  ringDirty_ = true;
+  ringFilled_ = 0;
   redraw_ = true;
 }
 
@@ -58,6 +72,8 @@ void StudyingScreen::closeMenu() {
   menu_.close();
   hint_.invalidate();
   hint_.set(Strings::kMenuHint);
+  ringDirty_ = true;     // the menu band covered the lower part of the ring
+  redraw_ = true;
 }
 
 void StudyingScreen::stopStudying() {
@@ -131,6 +147,7 @@ void StudyingScreen::update() {
 
     Shown state = session.isPaused() ? Shown::Paused
                 : session.targetReached(now) ? Shown::Reached : Shown::Running;
+    updateRing(state, now);
     if (!statusDrawn_ || state != shown_) drawStatus(state);
     drawTimer();
     redraw_ = false;
@@ -160,6 +177,57 @@ void StudyingScreen::drawStatus(Shown state) {
 
 void StudyingScreen::drawTimer() {
   char text[16];
-  Format::elapsed(text, sizeof text, AppState::session().elapsedSeconds(Rtc::now().unixtime()));
+  const uint32_t elapsed = AppState::session().elapsedSeconds(Rtc::now().unixtime());
+  if (ringVisible_ && elapsed >= 3600) {
+    // A target over an hour: "1:07:03" is wider than the inside of the ring, so show hours and minutes only.
+    snprintf(text, sizeof text, "%lu:%02lu", (unsigned long)(elapsed / 3600), (unsigned long)((elapsed / 60) % 60));
+  } else {
+    Format::elapsed(text, sizeof text, elapsed);
+  }
   timer_.set(text);
+}
+
+void StudyingScreen::drawRingDots(int from, int to, uint16_t color) {
+  for (int i = from; i < to; i++) {
+    const float angle = -kPi / 2 + 2 * kPi * i / kRingDots;    // dot 0 at the top, clockwise
+    const int16_t x = kRingCx + (int16_t)lroundf(cosf(angle) * kRingRadius);
+    const int16_t y = kRingCy + (int16_t)lroundf(sinf(angle) * kRingRadius);
+    // While the card menu is open its band (y >= kBandTop) belongs to the menu: never draw into it. The ring is
+    // drawn again completely when the menu closes (closeMenu sets ringDirty_), so nothing is lost.
+    if (menu_.isOpen() && y + kDotRadius >= CardMenu::kBandTop) continue;
+    Display::tft().fillCircle(x, y, kDotRadius, color);
+  }
+}
+
+// The ring shows how much of the target has passed. It exists only while the target is not reached: at the
+// target it is erased and the timer simply keeps counting. Only the newly filled dots are drawn each second.
+void StudyingScreen::updateRing(Shown state, uint32_t now) {
+  const Session& session = AppState::session();
+  if (session.targetReached(now)) {       // also while paused after the target: no ring any more
+    if (ringVisible_) {
+      drawRingDots(0, kRingDots, Colors::kBackground);
+      ringVisible_ = false;
+    }
+    // Without the ring the timer and the (long) message can use the whole width. Both are redrawn this tick.
+    timer_.setBounds(10, 300);
+    target_.setBounds(10, 300);
+    return;
+  }
+  const uint32_t target = session.targetSeconds();
+  if (target == 0) return;
+  int filled = 1 + (int)((uint64_t)session.elapsedSeconds(now) * kRingDots / target);   // the first dot shows at once
+  if (filled > kRingDots) filled = kRingDots;
+  const uint16_t color = (state == Shown::Paused) ? Colors::kYellow : Colors::kBlue;
+
+  if (!ringVisible_ || ringDirty_ || color != ringColor_ || filled < ringFilled_) {
+    // First draw, covered by the menu, colour change, or the target was lengthened: draw everything again.
+    drawRingDots(0, kRingDots, Colors::kCard);
+    drawRingDots(0, filled, color);
+    ringVisible_ = true;
+    ringDirty_ = false;
+  } else if (filled > ringFilled_) {
+    drawRingDots(ringFilled_, filled, color);
+  }
+  ringFilled_ = filled;
+  ringColor_ = color;
 }

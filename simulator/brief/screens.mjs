@@ -56,6 +56,10 @@ export async function captureScreens(corePath) {
   click(); turn(1); click(); turn(-300); click(); run(200);
   click(); click(); run(1500); device.skip(7 * 60); shot("studying");
   click(); shot("studyingMenu");
+  // Ring dots reach the lower arc while the menu is open: they must not be drawn over the cards. Time passes in
+  // 10 s steps with a dial turn between them, so the menu's own 15 s timeout does not close it.
+  for (let i = 0; i < 26; i++) { device.skip(10); device.turn(1); device.turn(-1); }
+  shot("studyingMenuRing");
   click(); run(1200); shot("paused");
   click(); click(); run(200);                       // resume
   device.skip(19 * 60); run(500); shot("targetReached");
