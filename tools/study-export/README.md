@@ -2,12 +2,12 @@
 
 Reads the study data from the device over USB, saves it on the desktop and opens a statistics page.
 
-**For her:** plug the device into the computer with the USB cable, double-click `Study Tracker izvoz.exe`.
+**Usage:** plug the device into the computer with the USB cable, double-click `Study Tracker izvoz.exe`.
 A folder `Study Tracker` appears on the desktop with `statistika.html` (opens by itself in the browser),
 `podaci.json` (all blocks, for anything more complicated) and `sigurnosne kopije` (a backup of the raw
 device files, one dated folder per export). It only reads, nothing on the device is changed.
 
-**Build (David):** `cargo build --release` in this folder, then copy `target/release/study-export.exe`
+**Build:** `cargo build --release` in this folder, then copy `target/release/study-export.exe`
 and rename it `Study Tracker izvoz.exe`. Tests: `cargo test`. Needs the Rust toolchain only to build;
 the exe has no dependencies. Windows is the target, but the code also builds on macOS and Linux.
 
@@ -22,7 +22,7 @@ the exe has no dependencies. Windows is the target, but the code also builds on 
 - `src/statistika.html` is a self-contained page; the program replaces the `/*PODACI*/null` marker with
   the data, so it opens with a double-click (no server). A study day starts at 05:00, like on the device.
 
-## Edit mode (David only)
+## Edit mode
 `Uredi podatke.bat` (or `"Study Tracker izvoz.exe" --uredi`), device on the Home screen. It backs up the
 device files (`sigurnosne kopije/<date>_prije-uredivanja`), then a text menu: `lista`, `t` (duration),
 `p` (subject), `s` (start), `d` (delete), `n` (new block), `spremi`, `izlaz`. Nothing is written until

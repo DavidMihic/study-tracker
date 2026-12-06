@@ -81,14 +81,11 @@ fn read_line(port: &mut Box<dyn serialport::SerialPort>, limit: Duration) -> Res
     let mut bytes = Vec::new();
     let mut byte = [0u8; 1];
     while Instant::now() < deadline {
-        match port.read(&mut byte) {
-            Ok(1) => {
-                if byte[0] == b'\n' {
-                    return Ok(String::from_utf8_lossy(&bytes).trim_end_matches('\r').to_string());
-                }
-                bytes.push(byte[0]);
+        if let Ok(1) = port.read(&mut byte) {
+            if byte[0] == b'\n' {
+                return Ok(String::from_utf8_lossy(&bytes).trim_end_matches('\r').to_string());
             }
-            _ => {}
+            bytes.push(byte[0]);
         }
     }
     Err("uređaj ne odgovara".into())

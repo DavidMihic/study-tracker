@@ -240,7 +240,7 @@ fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
 }
 
 pub fn parse_time(text: &str) -> Option<u32> {
-    let text = text.replace('.', " ").replace(':', " ");
+    let text = text.replace(['.', ':'], " ");
     let numbers: Vec<i64> = text.split_whitespace().filter_map(|p| p.parse().ok()).collect();
     if numbers.len() != 5 { return None }
     let (d, m, y, h, min) = (numbers[0], numbers[1], numbers[2], numbers[3], numbers[4]);

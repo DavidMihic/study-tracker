@@ -38,6 +38,7 @@ Screen* current = nullptr;
 namespace Nav {
 
 void go(ScreenId screen) {
+  Brightness::endPreview();   // a brightness being tried out never outlives the screen it was tried on
   switch (screen) {
     case ScreenId::Home:     current = &homeScreen; break;
     case ScreenId::Picker:   current = &pickerScreen; break;
