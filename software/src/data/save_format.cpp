@@ -1,4 +1,5 @@
 #include "data/save_format.h"
+#include "config/study_rules.h"
 
 namespace SaveFormat {
 
@@ -71,6 +72,10 @@ size_t serialize(const Data& data, uint8_t* out, size_t capacity) {
   w.u32(data.active.checkpointUnix);
   w.u32(data.active.startedUnix);
 
+  w.u8(data.nightDim ? 1 : 0);
+  w.u8(data.nightBrightness);
+  w.u8(data.nightStartSlot);
+
   w.u16(data.subjectCount);
   for (uint16_t i = 0; i < data.subjectCount; i++) {
     const SubjectRecord& r = data.subjects[i];
@@ -94,7 +99,7 @@ bool parse(const uint8_t* bytes, size_t length, Data& data) {
   if (length < kHeaderBytes + kCrcBytes) return false;
   for (size_t i = 0; i < 4; i++) if (bytes[i] != kMarker[i]) return false;
   const uint8_t version = bytes[4];
-  if (version != 1 && version != kVersion) return false;
+  if (version < 1 || version > kVersion) return false;
 
   size_t payload = (size_t)bytes[6] | ((size_t)bytes[7] << 8);
   size_t total = kHeaderBytes + payload + kCrcBytes;
@@ -121,6 +126,16 @@ bool parse(const uint8_t* bytes, size_t length, Data& data) {
   data.active.running = r.u8() != 0;
   data.active.checkpointUnix = r.u32();
   data.active.startedUnix = (version >= 2) ? r.u32() : data.active.runStartUnix;
+
+  if (version >= 3) {
+    data.nightDim = r.u8() != 0;
+    data.nightBrightness = r.u8();
+    data.nightStartSlot = r.u8();
+  } else {
+    data.nightDim = false;
+    data.nightBrightness = StudyRules::kDefaultNightBrightness;
+    data.nightStartSlot = StudyRules::kDefaultNightStartSlot;
+  }
 
   data.subjectCount = r.u16();
   if (data.subjectCount > Subjects::kMaxSubjects) return false;

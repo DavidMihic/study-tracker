@@ -3,6 +3,7 @@
 #include <Arduino.h>
 #include <emscripten.h>
 #include "app/app.h"
+#include "app/brightness.h"
 #include "app/app_state.h"
 #include "app/navigation.h"
 #include "app/persistence.h"
@@ -72,7 +73,7 @@ EMSCRIPTEN_KEEPALIVE void sim_setup(double hostMs, double clockUnix, int seed) {
   App::begin();
 
   Backlight::begin();
-  Backlight::set(Progress::brightness());
+  Brightness::refresh();
 }
 
 // One pass of loop().

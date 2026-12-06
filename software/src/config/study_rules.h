@@ -31,6 +31,14 @@ constexpr uint32_t kAutoFinishSeconds = 3 * 60 * 60;
 // day in which it STARTED. (Only matters if she studies straight through this hour.)
 constexpr uint8_t kStudyDayStartHour = 5;
 
+// Evening dimming (a setting, off by default): from the start time until the study day starts (kStudyDayStartHour)
+// the backlight is limited to the evening level. The start time is counted in half hours since midnight and can
+// be chosen between 15:00 and 23:30.
+constexpr uint8_t kDefaultNightBrightness = 102;   // 40 %
+constexpr uint8_t kDefaultNightStartSlot  = 40;    // 20:00
+constexpr uint8_t kMinNightStartSlot      = 30;    // 15:00
+constexpr uint8_t kMaxNightStartSlot      = 47;    // 23:30
+
 // The gentle nudge comes at this length; the session keeps running. Adjustable in the settings.
 constexpr uint16_t kDefaultTargetMinutes = 25;
 constexpr uint16_t kMinTargetMinutes     = 5;

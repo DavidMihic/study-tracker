@@ -1,4 +1,5 @@
 #include "app/screens/screensaver.h"
+#include "app/brightness.h"
 #include "app/navigation.h"
 #include "config/config.h"
 #include "data/progress.h"
@@ -29,7 +30,7 @@ int16_t yAt(uint32_t pixel) { return kBaseline + Ecg::offset((int)(pixel % Ecg::
 
 void ScreensaverScreen::enter() {
   Display::clear(kNight);
-  Backlight::set(min<int>(Progress::brightness(), Config::kScreensaverBrightness));
+  Brightness::setScreensaver(true);
 
   clock_.configure(10, 24, 300, 54, Font::Clock, Align::Center, Colors::kNightAccent, kNight);
   date_.configure(10, 84, 300, 26, Font::Body, Align::Center, Colors::kNightText, kNight);
@@ -42,7 +43,7 @@ void ScreensaverScreen::enter() {
 
 void ScreensaverScreen::onEvent(const Input::Event&) {
   Nav::go(ScreenId::Home);                           // the event is used up by waking the device
-  Backlight::set(Progress::brightness());            // after Home has drawn, so no bright flash
+  Brightness::setScreensaver(false);                 // after Home has drawn, so no bright flash
 }
 
 void ScreensaverScreen::update() {

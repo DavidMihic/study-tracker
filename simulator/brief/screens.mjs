@@ -84,7 +84,14 @@ export async function captureScreens(corePath) {
   click(); turn(3); click(); run(200); shot("settings");
   click(); turn(1); shot("settingsEdit");
   turn(-1); click();
-  turn(3); click(); run(200); shot("sound");
+  // Evening dimming: a submenu row (says "isključeno" while off); inside, the switch comes first.
+  turn(3); shot("settingsNightOff");
+  click(); run(200); shot("nightOff");               // switch off: the other rows are greyed out
+  click(); run(100); shot("night");                  // switch on
+  turn(1); click(); turn(-4); shot("nightEdit");
+  click(); turn(1); click(); turn(3); shot("nightStartEdit");
+  click(); turn(10); click(); run(200); shot("settingsNightOn");   // done editing, then Natrag to the settings
+  turn(1); click(); run(200); shot("sound");
   turn(10); click(); run(200);                      // last row: back
   turn(1); click(); run(200); shot("clockSet");
   turn(10); click(); run(200);                      // last row: cancel

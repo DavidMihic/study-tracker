@@ -1,12 +1,14 @@
 #include "app/app.h"
 #include "app/app_state.h"
 #include "app/navigation.h"
+#include "app/brightness.h"
 #include "app/persistence.h"
 #include "app/screens/break.h"
 #include "app/screens/home.h"
 #include "app/screens/picker.h"
 #include "app/screens/screen.h"
 #include "app/screens/clock_set.h"
+#include "app/screens/night_settings.h"
 #include "app/screens/reset.h"
 #include "app/screens/screensaver.h"
 #include "app/screens/settings.h"
@@ -24,6 +26,7 @@ BreakScreen breakScreen;
 SettingsScreen settingsScreen;
 ClockSetScreen clockSetScreen;
 SoundSettingsScreen soundSettingsScreen;
+NightSettingsScreen nightSettingsScreen;
 ResetScreen resetScreen;
 StatsScreen statsScreen;
 ScreensaverScreen screensaverScreen;
@@ -43,6 +46,7 @@ void go(ScreenId screen) {
     case ScreenId::Settings: current = &settingsScreen; break;
     case ScreenId::ClockSet: current = &clockSetScreen; break;
     case ScreenId::SoundSettings: current = &soundSettingsScreen; break;
+    case ScreenId::NightSettings: current = &nightSettingsScreen; break;
     case ScreenId::Reset: current = &resetScreen; break;
     case ScreenId::Stats: current = &statsScreen; break;
     case ScreenId::Screensaver: current = &screensaverScreen; break;
@@ -61,6 +65,7 @@ void begin() {
 }
 
 void update() {
+  Brightness::update(millis());   // evening dimming starts and ends by itself
   Input::Event event;
   // A screen switch inside onEvent() changes `current`, so later events go to the new screen.
   while (Input::next(event)) current->onEvent(event);

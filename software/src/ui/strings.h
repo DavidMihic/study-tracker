@@ -21,6 +21,7 @@ constexpr const char* kCardResume        = "Nastavi";
 constexpr const char* kCardStop          = "Završi";
 constexpr const char* kCardNewBlock      = "Novi blok";
 constexpr const char* kCardHome          = "Početna";
+constexpr const char* kTodayFormat       = "Danas: %s";   // total study time today on the Home screen
 constexpr const char* kCardYes           = "Da";
 constexpr const char* kCardNo            = "Ne";
 
@@ -51,6 +52,11 @@ constexpr const char* kBlockNotCounted   = "Prekratko, nije zapisano";
 // ---- Settings ----
 constexpr const char* kSettingsTitle     = "Postavke";
 constexpr const char* kSettingBrightness = "Svjetlina";
+constexpr const char* kSettingNight      = "Večernji način";       // switch: dim the screen in the evening
+constexpr const char* kNightTitle        = "Večernji način";
+constexpr const char* kNightStart        = "Počinje u";
+constexpr const char* kNightSwitch       = "Večernji način";
+constexpr const char* kTimeFormat        = "%02u:%02u";
 constexpr const char* kSettingSemester   = "Semestar";
 constexpr const char* kSettingTarget     = "Cilj učenja";
 constexpr const char* kSettingSound     = "Zvuk";

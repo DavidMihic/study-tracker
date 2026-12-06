@@ -1,5 +1,5 @@
-// Settings: brightness, current semester, length of a study block, and the two submenus (sound, date and
-// time). Turn scrolls through the rows. Click on a value row lets you change it with the dial (click
+// Settings: brightness, current semester, length of a study block, the evening-dimming switch, and the
+// submenus (evening dimming, sound, date and time, reset). Turn scrolls through the rows. Click on a value row lets you change it with the dial (click
 // again = done); click on a submenu row opens it. "Natrag" goes back to the screen that opened the
 // settings. A running study session keeps counting while she is here.
 #pragma once
@@ -14,9 +14,10 @@ class SettingsScreen : public Screen {
   void update() override;
 
  private:
-  enum Row : uint8_t { kBackTop, kSemester, kTarget, kBrightness, kSound, kClock, kReset, kBack, kRowCount };
+  enum Row : uint8_t { kBackTop, kSemester, kTarget, kBrightness, kNight, kSound, kClock, kReset, kBack, kRowCount };
   static constexpr uint8_t kVisibleRows = 5;
 
+  static const char* labelOf(uint8_t row);
   void changeValue(int delta);
   void keepSelectionVisible();
   void drawRows();

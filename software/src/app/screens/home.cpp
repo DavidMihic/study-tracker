@@ -3,8 +3,10 @@
 #include "app/navigation.h"
 #include "app/persistence.h"
 #include "app/semester.h"
+#include "app/stats.h"
 #include "app/subject_list.h"
 #include "data/progress.h"
+#include "data/session_log.h"
 #include "data/subjects.h"
 #include "ui/sound.h"
 #include "config/config.h"
@@ -19,6 +21,11 @@ using Align = TextField::Align;
 using Display::Font;
 using Icons::Icon;
 
+namespace {
+// The chip sits between the date and the card menu band (which starts at y = 168).
+constexpr int16_t kTodayX = 60, kTodayY = 144, kTodayWidth = 200, kTodayHeight = 22;
+}
+
 void HomeScreen::enter() {
   Display::clear(Colors::kBackground);
 
@@ -27,6 +34,11 @@ void HomeScreen::enter() {
   clock_.configure(10, 54, 300, 54, Font::Clock, Align::Center, Colors::kAccent);
   date_.configure(10, 114, 300, 26, Font::Body, Align::Center, Colors::kGood);
   notice_.configure(10, 142, 300, 22, Font::Small, Align::Center, Colors::kWarning);
+  // Today's total is a soft pastel chip (a pill-shaped field) below the date, where the notice would also go.
+  today_.configure(kTodayX, kTodayY, kTodayWidth, kTodayHeight, Font::Body, Align::Center, Colors::kText,
+                   Colors::kYellow, 0);
+  today_.setPill(TextField::Pill::Whole);
+  todayShown_ = false;
   hint_.configure(10, 208, 300, 22, Font::Small, Align::Center, Colors::kMuted);
 
   menu_.close();
@@ -48,6 +60,31 @@ void HomeScreen::drawBottom() {
   } else if (Persistence::blockAutoFinished()) {
     notice_.set(Strings::kAutoSavedNotice);   // stays until she first touches the dial or button
   }
+  todayShown_ = false;
+  drawToday();
+}
+
+void HomeScreen::drawToday() {
+  // A notice has priority: it uses the same place.
+  const bool notice = !Rtc::isAvailable() || Rtc::wasReset() || Persistence::blockAutoFinished();
+  uint32_t seconds = 0;
+  if (!notice) {
+    const uint32_t day = SessionLog::studyDay(Rtc::now().unixtime());
+    todayDay_ = day;
+    seconds = Stats::total({day, day}).seconds;
+  }
+  if (notice || seconds == 0) {     // nothing studied yet today: no chip (a "0 min" would only feel like a reproach)
+    if (todayShown_ || !notice) Display::tft().fillRect(kTodayX, kTodayY, kTodayWidth, kTodayHeight, Colors::kBackground);
+    today_.invalidate();
+    todayShown_ = false;
+    return;
+  }
+  char duration[24], text[48];
+  Format::duration(duration, sizeof duration, seconds);
+  snprintf(text, sizeof text, Strings::kTodayFormat, duration);
+  today_.invalidate();
+  today_.set(text);
+  todayShown_ = true;
 }
 
 int HomeScreen::selectedSubject() const {
@@ -145,6 +182,8 @@ void HomeScreen::update() {
 
   // Always call secondChanged() so it is consumed every loop.
   if (Rtc::secondChanged() || redrawTime_) {
+    // A new study day (05:00) starts from zero again.
+    if (Rtc::isAvailable() && SessionLog::studyDay(Rtc::now().unixtime()) != todayDay_) drawToday();
     drawTime();
     redrawTime_ = false;
   }

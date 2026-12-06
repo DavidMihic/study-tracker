@@ -82,6 +82,9 @@ static SaveFormat::Data sampleData() {
   d.soundPress = true;
   d.soundNudge = false;
   d.lastSubjectId = 3;
+  d.nightDim = true;
+  d.nightBrightness = 77;
+  d.nightStartSlot = 42;
   d.active = {true, 5, 1234, 99999, true, 100500};
   d.subjectCount = 2;
   d.subjects[0] = {1, 7200, 4, true};
@@ -460,10 +463,11 @@ void test_version_1_data_is_still_read() {
   uint8_t v2[SaveFormat::kMaxBytes];
   size_t n = SaveFormat::serialize(d, v2, sizeof v2);
 
-  // Build the version 1 bytes: no startedUnix field (4 bytes at offset 8 + 23), version 1, new length and CRC.
+  // Build the version 1 bytes: no startedUnix field (4 bytes at offset 8 + 23) and no night settings (the 3
+  // bytes after it), version 1, new length and CRC.
   const size_t cut = 8 + 23;
   std::vector<uint8_t> v1(v2, v2 + cut);
-  v1.insert(v1.end(), v2 + cut + 4, v2 + n - 4);
+  v1.insert(v1.end(), v2 + cut + 4 + 3, v2 + n - 4);
   v1[4] = 1;
   size_t payload = v1.size() - 8;
   v1[6] = (uint8_t)payload;
@@ -476,6 +480,55 @@ void test_version_1_data_is_still_read() {
   TEST_ASSERT_EQUAL(99999, out.active.runStartUnix);
   TEST_ASSERT_EQUAL(99999, out.active.startedUnix);   // falls back to the start of the running stretch
   TEST_ASSERT_EQUAL(100500, out.active.checkpointUnix);
+  TEST_ASSERT_EQUAL(d.subjectCount, out.subjectCount);
+}
+
+// ---------------------------------------------------------------- evening dimming (format version 3)
+void test_night_settings_round_trip_and_survive_a_reboot() {
+  SaveFormat::Data in = sampleData();
+  uint8_t buf[SaveFormat::kMaxBytes];
+  size_t n = SaveFormat::serialize(in, buf, sizeof buf);
+  SaveFormat::Data out = {};
+  TEST_ASSERT_TRUE(SaveFormat::parse(buf, n, out));
+  TEST_ASSERT_TRUE(out.nightDim);
+  TEST_ASSERT_EQUAL(77, out.nightBrightness);
+  TEST_ASSERT_EQUAL(42, out.nightStartSlot);
+
+  Progress::setNightDim(true);
+  Progress::setNightBrightness(60);
+  Progress::setNightStartSlot(38);
+  Persistence::saveNow();
+  Progress::reset();
+  TEST_ASSERT_FALSE(Progress::nightDim());
+  TEST_ASSERT_TRUE(reboot());
+  TEST_ASSERT_TRUE(Progress::nightDim());
+  TEST_ASSERT_EQUAL(60, Progress::nightBrightness());
+  TEST_ASSERT_EQUAL(38, Progress::nightStartSlot());
+}
+
+void test_version_2_data_reads_night_settings_as_off_with_defaults() {
+  SaveFormat::Data d = sampleData();
+  uint8_t v3[SaveFormat::kMaxBytes];
+  size_t n = SaveFormat::serialize(d, v3, sizeof v3);
+
+  // Build the version 2 bytes: no night fields (3 bytes at offset 8 + 27), version 2, new length and CRC.
+  const size_t cut = 8 + 27;
+  std::vector<uint8_t> v2(v3, v3 + cut);
+  v2.insert(v2.end(), v3 + cut + 3, v3 + n - 4);
+  v2[4] = 2;
+  size_t payload = v2.size() - 8;
+  v2[6] = (uint8_t)payload;
+  v2[7] = (uint8_t)(payload >> 8);
+  uint32_t crc = SaveFormat::crc32(v2.data(), v2.size());
+  for (int i = 0; i < 4; i++) v2.push_back((uint8_t)(crc >> (8 * i)));
+
+  SaveFormat::Data out = {};
+  TEST_ASSERT_TRUE(SaveFormat::parse(v2.data(), v2.size(), out));
+  TEST_ASSERT_FALSE(out.nightDim);
+  TEST_ASSERT_EQUAL(StudyRules::kDefaultNightBrightness, out.nightBrightness);
+  TEST_ASSERT_EQUAL(StudyRules::kDefaultNightStartSlot, out.nightStartSlot);
+  TEST_ASSERT_EQUAL(99999, out.active.runStartUnix);       // everything around it is still read correctly
+  TEST_ASSERT_EQUAL(d.active.startedUnix, out.active.startedUnix);
   TEST_ASSERT_EQUAL(d.subjectCount, out.subjectCount);
 }
 
@@ -790,6 +843,8 @@ int main(int, char**) {
   RUN_TEST(test_stats_with_an_empty_log);
   RUN_TEST(test_block_start_time_survives_a_reboot);
   RUN_TEST(test_version_1_data_is_still_read);
+  RUN_TEST(test_night_settings_round_trip_and_survive_a_reboot);
+  RUN_TEST(test_version_2_data_reads_night_settings_as_off_with_defaults);
   RUN_TEST(test_log_appends_and_reads_back_in_order);
   RUN_TEST(test_log_skips_a_damaged_record_and_repairs_a_torn_tail);
   RUN_TEST(test_log_is_not_shortened_when_a_read_fails);

@@ -53,6 +53,15 @@ uint8_t brightness();
 void setBrightness(uint8_t level);
 constexpr uint8_t kDefaultBrightness = 255;
 
+// Evening dimming: when it is on, the backlight is limited to nightBrightness() (0..255, like brightness())
+// from nightStartSlot() (half hours since midnight, 30 = 15:00 ... 47 = 23:30) until the study day starts.
+bool nightDim();
+void setNightDim(bool on);
+uint8_t nightBrightness();
+void setNightBrightness(uint8_t level);
+uint8_t nightStartSlot();
+void setNightStartSlot(uint8_t slot);   // clamped to the allowed range
+
 // Length of one study block at which the nudge comes (minutes). Clamped to the limits in StudyRules.
 uint16_t targetMinutes();
 void setTargetMinutes(uint16_t minutes);

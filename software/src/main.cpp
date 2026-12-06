@@ -1,6 +1,7 @@
 // Study tracker firmware entry point. No logic here: set up the drivers, then keep them running.
 #include <Arduino.h>
 #include "app/app.h"
+#include "app/brightness.h"
 #include "app/persistence.h"
 #include "data/progress.h"
 #include "data/session_log.h"
@@ -50,7 +51,7 @@ void setup() {
   App::begin();
 
   Backlight::begin();
-  Backlight::set(Progress::brightness());
+  Brightness::refresh();
 }
 
 void loop() {

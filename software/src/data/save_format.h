@@ -15,8 +15,9 @@
 namespace SaveFormat {
 
 // Version 2 added ActiveRecord::startedUnix. Version 1 data is still read (startedUnix then falls back to
-// runStartUnix); everything is written as version 2.
-constexpr uint8_t kVersion = 2;
+// runStartUnix). Version 3 added the evening dimming settings (after the active block); older data reads them
+// as off with the default level and time. Everything is written as version 3.
+constexpr uint8_t kVersion = 3;
 
 struct SubjectRecord {
   uint16_t id;
@@ -43,13 +44,16 @@ struct Data {
   bool soundTurn, soundPress, soundNudge;
   bool soundRestore;             // stored as "alert switched OFF" (bit 3), so data from before this switch existed reads as ON
   uint16_t lastSubjectId;        // 0 = none
+  bool nightDim;                 // evening dimming (version 3)
+  uint8_t nightBrightness;
+  uint8_t nightStartSlot;        // half hours since midnight
   ActiveRecord active;
   uint16_t subjectCount;
   SubjectRecord subjects[Subjects::kMaxSubjects];
 };
 
 // Largest possible serialized size (all subjects present).
-constexpr size_t kMaxBytes = 8 + 1 + 2 + 1 + 1 + 2 + (1 + 2 + 4 + 4 + 1 + 4 + 4) + 2 +
+constexpr size_t kMaxBytes = 8 + 1 + 2 + 1 + 1 + 2 + (1 + 2 + 4 + 4 + 1 + 4 + 4) + 3 + 2 +
                              Subjects::kMaxSubjects * (2 + 4 + 2 + 1) + 4;
 
 // Writes data into out (capacity bytes). Returns the length, or 0 if it does not fit.

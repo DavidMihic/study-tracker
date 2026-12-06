@@ -11,6 +11,9 @@ uint8_t semester = StudyRules::kDefaultSemester;
 uint16_t target = StudyRules::kDefaultTargetMinutes;
 bool turnSound = true, pressSound = true, nudgeSound = true, restoreSound = true;
 uint8_t brightnessLevel = Progress::kDefaultBrightness;
+bool nightOn = false;
+uint8_t nightLevel = StudyRules::kDefaultNightBrightness;
+uint8_t nightSlot = StudyRules::kDefaultNightStartSlot;
 
 }  // namespace
 
@@ -23,6 +26,9 @@ void reset() {
   target = StudyRules::kDefaultTargetMinutes;
   turnSound = pressSound = nudgeSound = restoreSound = true;
   brightnessLevel = kDefaultBrightness;
+  nightOn = false;
+  nightLevel = StudyRules::kDefaultNightBrightness;
+  nightSlot = StudyRules::kDefaultNightStartSlot;
 }
 
 const SubjectStats& stats(size_t subjectIndex) { return table[subjectIndex]; }
@@ -81,6 +87,17 @@ void setTargetMinutes(uint16_t minutes) {
 
 uint8_t brightness() { return brightnessLevel; }
 void setBrightness(uint8_t level) { brightnessLevel = level; }
+
+bool nightDim() { return nightOn; }
+void setNightDim(bool on) { nightOn = on; }
+uint8_t nightBrightness() { return nightLevel; }
+void setNightBrightness(uint8_t level) { nightLevel = level; }
+uint8_t nightStartSlot() { return nightSlot; }
+void setNightStartSlot(uint8_t slot) {
+  if (slot < StudyRules::kMinNightStartSlot) slot = StudyRules::kMinNightStartSlot;
+  if (slot > StudyRules::kMaxNightStartSlot) slot = StudyRules::kMaxNightStartSlot;
+  nightSlot = slot;
+}
 
 bool soundTurn() { return turnSound; }
 bool soundPress() { return pressSound; }

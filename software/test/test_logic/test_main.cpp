@@ -5,9 +5,11 @@
 #include <unity.h>
 
 #include "app/date_edit.h"
+#include "app/night_mode.h"
 #include "app/semester.h"
 #include "app/session.h"
 #include "app/subject_list.h"
+#include "config/study_rules.h"
 #include "data/progress.h"
 #include "data/subjects.h"
 #include "ui/ecg.h"
@@ -477,8 +479,43 @@ void test_format_date_and_clock_and_period() {
   TEST_ASSERT_EQUAL_STRING("3. godina, ljetni", buf);
 }
 
+// ---------------------------------------------------------------- evening dimming
+void test_night_period_runs_from_the_start_time_to_five_in_the_morning() {
+  const uint8_t eight = 40;                                   // 20:00
+  TEST_ASSERT_FALSE(NightMode::isNight(19 * 60 + 59, eight));
+  TEST_ASSERT_TRUE(NightMode::isNight(20 * 60, eight));
+  TEST_ASSERT_TRUE(NightMode::isNight(23 * 60 + 59, eight));
+  TEST_ASSERT_TRUE(NightMode::isNight(0, eight));              // across midnight
+  TEST_ASSERT_TRUE(NightMode::isNight(4 * 60 + 59, eight));
+  TEST_ASSERT_FALSE(NightMode::isNight(5 * 60, eight));        // the study day starts
+  TEST_ASSERT_FALSE(NightMode::isNight(12 * 60, eight));
+  TEST_ASSERT_FALSE(NightMode::isNight(21 * 60 + 29, 43));     // 21:30 start, half hours work
+  TEST_ASSERT_TRUE(NightMode::isNight(21 * 60 + 30, 43));
+
+  TEST_ASSERT_FALSE(NightMode::isNight(21 * 60 + 29, 44));     // 22:00 start: not yet
+}
+
+void test_night_level_never_raises_the_brightness() {
+  TEST_ASSERT_EQUAL(255, NightMode::level(255, false, 100, true));   // switched off
+  TEST_ASSERT_EQUAL(255, NightMode::level(255, true, 100, false));   // not night
+  TEST_ASSERT_EQUAL(100, NightMode::level(255, true, 100, true));
+  TEST_ASSERT_EQUAL(30, NightMode::level(30, true, 100, true));      // she already chose it dimmer
+}
+
+void test_night_start_time_is_clamped() {
+  Progress::setNightStartSlot(5);
+  TEST_ASSERT_EQUAL(StudyRules::kMinNightStartSlot, Progress::nightStartSlot());
+  Progress::setNightStartSlot(200);
+  TEST_ASSERT_EQUAL(StudyRules::kMaxNightStartSlot, Progress::nightStartSlot());
+  Progress::setNightStartSlot(41);
+  TEST_ASSERT_EQUAL(41, Progress::nightStartSlot());
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
+  RUN_TEST(test_night_period_runs_from_the_start_time_to_five_in_the_morning);
+  RUN_TEST(test_night_level_never_raises_the_brightness);
+  RUN_TEST(test_night_start_time_is_clamped);
   RUN_TEST(test_semester_numbers);
   RUN_TEST(test_semester_number_from_year_and_half);
   RUN_TEST(test_main_list_filters_by_year_and_semester);

@@ -37,6 +37,9 @@ void collect() {
   data.soundPress = Progress::soundPress();
   data.soundNudge = Progress::soundNudge();
   data.soundRestore = Progress::soundRestore();
+  data.nightDim = Progress::nightDim();
+  data.nightBrightness = Progress::nightBrightness();
+  data.nightStartSlot = Progress::nightStartSlot();
 
   int last = Progress::lastSubjectIndex();
   data.lastSubjectId = (last >= 0) ? Subjects::at((size_t)last).id : 0;
@@ -89,6 +92,9 @@ bool load() {
   Progress::setSoundPress(data.soundPress);
   Progress::setSoundNudge(data.soundNudge);
   Progress::setSoundRestore(data.soundRestore);
+  Progress::setNightDim(data.nightDim);
+  Progress::setNightBrightness(data.nightBrightness);
+  Progress::setNightStartSlot(data.nightStartSlot);
 
   // Records of subjects that are no longer in the list are skipped (their data is dropped at the next save).
   for (uint16_t i = 0; i < data.subjectCount; i++) {

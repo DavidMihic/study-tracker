@@ -1,5 +1,6 @@
 #include "app/screens/settings.h"
 #include "app/app_state.h"
+#include "app/brightness.h"
 #include "app/navigation.h"
 #include "app/persistence.h"
 #include "config/study_rules.h"
@@ -27,28 +28,30 @@ constexpr int kBrightnessStepPercent = 5;
 
 bool clockCanBeSet() { return AppState::session().phase() == Session::Phase::Idle; }
 
-const char* labelOf(uint8_t row) {
-  switch (row) {
-    case 1: return Strings::kSettingSemester;
-    case 2: return Strings::kSettingTarget;
-    case 3: return Strings::kSettingBrightness;
-    case 4: return Strings::kSettingSound;
-    case 5: return Strings::kSettingClock;
-    case 6: return Strings::kSettingReset;
-  }
-  return Strings::kBack;   // rows 0 and 7
-}
-
 // Brightness is shown in whole percent and moves in steps of 5 %. The backlight itself uses 0..255,
 // so the percent is rounded to the nearest multiple of 5 for display.
 int brightnessPercent() {
-  int exact = Backlight::get() * 100 / 255;
+  int exact = Progress::brightness() * 100 / 255;
   return ((exact + kBrightnessStepPercent / 2) / kBrightnessStepPercent) * kBrightnessStepPercent;
 }
 
 }  // namespace
 
+const char* SettingsScreen::labelOf(uint8_t row) {
+  switch (row) {
+    case kSemester:  return Strings::kSettingSemester;
+    case kTarget:    return Strings::kSettingTarget;
+    case kBrightness: return Strings::kSettingBrightness;
+    case kNight:     return Strings::kSettingNight;
+    case kSound:     return Strings::kSettingSound;
+    case kClock:     return Strings::kSettingClock;
+    case kReset:     return Strings::kSettingReset;
+  }
+  return Strings::kBack;   // kBackTop and kBack
+}
+
 void SettingsScreen::enter() {
+  Brightness::endPreview();
   Display::clear(Colors::kBackground);
 
   title_.configure(0, 4, kTextWidth, 32, Font::Heading, Align::Left, Colors::kAccent, Colors::kBackground, 8);
@@ -88,6 +91,9 @@ void SettingsScreen::valueText(uint8_t row, char* out, size_t size) const {
     case kTarget:
       snprintf(out, size, "%u %s", (unsigned)Progress::targetMinutes(), Strings::kMinutes);
       break;
+    case kNight:       // a submenu; it only says something while the evening mode is off
+      snprintf(out, size, "%s", Progress::nightDim() ? "" : Strings::kOff);
+      break;
     case kClock:   // the time must not jump under a running block, so it can only be set when idle
       snprintf(out, size, "%s", clockCanBeSet() ? "" : Strings::kClockLocked);
       break;
@@ -100,8 +106,8 @@ void SettingsScreen::changeValue(int delta) {
       int percent = brightnessPercent() + delta * kBrightnessStepPercent;
       if (percent < kBrightnessStepPercent) percent = kBrightnessStepPercent;   // never fully dark
       if (percent > 100) percent = 100;
-      Backlight::set(percent * 255 / 100);
-      Progress::setBrightness(Backlight::get());
+      Progress::setBrightness((uint8_t)(percent * 255 / 100));
+      Brightness::preview(Progress::brightness());   // shows this level even in the evening, so she sees what she picks
       break;
     }
     case kSemester:
@@ -154,6 +160,12 @@ void SettingsScreen::onEvent(const Input::Event& event) {
         Nav::go(ScreenId::SoundSettings);
         return;
       }
+      if (selected_ == kNight) {
+        Sound::press();
+        comingFromSubmenu_ = true;
+        Nav::go(ScreenId::NightSettings);
+        return;
+      }
       if (selected_ == kReset) {
         Sound::press();
         comingFromSubmenu_ = true;
@@ -171,6 +183,10 @@ void SettingsScreen::onEvent(const Input::Event& event) {
       }
       Sound::press();
       editing_ = !editing_;
+      if (selected_ == kBrightness) {
+        if (editing_) Brightness::preview(Progress::brightness());
+        else Brightness::endPreview();
+      }
       dirty_ = true;
       break;
 
@@ -201,7 +217,7 @@ void SettingsScreen::drawRows() {
     valueText(row, value, sizeof value);
 
     // Rows that open another screen start with a dimmed icon: a return arrow, or a left triangle for Back.
-    bool submenu = (row == kSound) || (row == kReset) || (row == kClock && clockCanBeSet());
+    bool submenu = (row == kSound) || (row == kReset) || (row == kNight) || (row == kClock && clockCanBeSet());
     if (submenu) label_[r].setIcon(Icon::Return, Colors::kDim, TextField::IconSide::Before);
     else if (row == kBack || row == kBackTop) label_[r].setIcon(Icon::BackSmall, Colors::kDim, TextField::IconSide::Before);
     else label_[r].clearIcon();
